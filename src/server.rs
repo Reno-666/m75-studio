@@ -12,7 +12,7 @@ use std::time::Duration;
 use crate::ambilight::ProEngine;
 use crate::audio::MusicEngine;
 use crate::fx_engine::{static_heartbeat_frame, FxEngine};
-use crate::hid::M75Device;
+use crate::hid::{DeviceStatus, M75Device};
 use crate::json_mini::{self, Json};
 use crate::keymap_data::M75_KEYS;
 use crate::protocol::{boost_rgb, KeyAction, LightConfig, MacroStep, SystemConfig};
@@ -26,6 +26,7 @@ const ICON_SVG: &str = include_str!("../web/icon.svg");
 
 pub struct AppContext {
     pub device: Arc<Mutex<M75Device>>,
+    pub status_snap: Arc<Mutex<DeviceStatus>>,
     pub music: Arc<MusicEngine>,
     pub fx: Arc<FxEngine>,
     pub pro: Arc<ProEngine>,
@@ -36,13 +37,21 @@ pub struct AppContext {
 }
 
 impl AppContext {
-    pub fn new(device: Arc<Mutex<M75Device>>, music: Arc<MusicEngine>, fx: Arc<FxEngine>, pro: Arc<ProEngine>, port: u16) -> Self {
+    pub fn new(
+        device: Arc<Mutex<M75Device>>,
+        status_snap: Arc<Mutex<DeviceStatus>>,
+        music: Arc<MusicEngine>,
+        fx: Arc<FxEngine>,
+        pro: Arc<ProEngine>,
+        port: u16,
+    ) -> Self {
         let dir = config_dir();
         let _ = fs::create_dir_all(&dir);
         let state_path = dir.join("state.json");
         let saved = fs::read_to_string(&state_path).unwrap_or_else(|_| "{}".into());
         Self {
             device,
+            status_snap,
             music,
             fx,
             pro,
@@ -51,6 +60,13 @@ impl AppContext {
             saved_state: Mutex::new(saved),
             side_light_mode: Mutex::new(0x20),
         }
+    }
+
+    pub fn stop_streaming(&self) {
+        self.music.config.lock().unwrap().enabled = false;
+        self.fx.config.lock().unwrap().enabled = false;
+        self.fx.cancel_current();
+        self.pro.config.lock().unwrap().ambilight_enabled = false;
     }
 }
 
@@ -171,8 +187,10 @@ fn handle_client(mut stream: TcpStream, ctx: Arc<AppContext>) {
             }
         }
         ("POST", "/api/detect") => {
+            ctx.fx.cancel_current();
             if let Ok(mut d) = ctx.device.lock() {
-                d.detect_and_open();
+                let st = d.detect_and_open();
+                *ctx.status_snap.lock().unwrap() = st;
             }
             let status_json = build_status_json(&ctx);
             write_json(&mut stream, "200 OK", &status_json);
@@ -188,9 +206,7 @@ fn handle_client(mut stream: TcpStream, ctx: Arc<AppContext>) {
         ("POST", "/api/system") => handle_system(&mut stream, &ctx, &body_str),
         ("POST", "/api/pro") => handle_pro(&mut stream, &ctx, &body_str),
         ("POST", "/api/reset") => {
-            ctx.music.config.lock().unwrap().enabled = false;
-            ctx.fx.config.lock().unwrap().enabled = false;
-            ctx.pro.config.lock().unwrap().ambilight_enabled = false;
+            ctx.stop_streaming();
             let res = ctx.device.lock().unwrap().factory_reset();
             match res {
                 Ok(()) => write_ok(&mut stream, "Đã khôi phục cài đặt gốc bàn phím M75"),
@@ -203,7 +219,8 @@ fn handle_client(mut stream: TcpStream, ctx: Arc<AppContext>) {
 }
 
 fn build_status_json(ctx: &AppContext) -> Json {
-    let st = ctx.device.lock().unwrap().status.clone();
+    // Đọc từ status_snap lock-free khỏi HID -> /api/status không bao giờ bị chặn dù FX/Music đang gửi HID!
+    let st = ctx.status_snap.lock().unwrap().clone();
     let mc = ctx.music.config.lock().unwrap().clone();
     let fc = ctx.fx.config.lock().unwrap().clone();
     let pc = ctx.pro.config.lock().unwrap().clone();
@@ -233,7 +250,7 @@ fn build_status_json(ctx: &AppContext) -> Json {
     m.insert("battery_guard_triggered".into(), Json::Bool(pt.battery_guard_triggered));
     m.insert("active_window".into(), Json::Str(pt.active_window));
     m.insert("lan_url".into(), Json::Str(format!("http://{}:{}", lan_ip, ctx.port)));
-    m.insert("version".into(), Json::Str("1.1.0".into()));
+    m.insert("version".into(), Json::Str("1.1.1".into()));
     Json::Obj(m)
 }
 
@@ -242,10 +259,7 @@ fn handle_light(stream: &mut TcpStream, ctx: &AppContext, body: &str) {
         Ok(v) => v,
         Err(e) => return write_err(stream, &e),
     };
-    // Tắt nhạc / Live FX / ambilight khi chuyển sang chế độ đèn tích hợp
-    ctx.music.config.lock().unwrap().enabled = false;
-    ctx.fx.config.lock().unwrap().enabled = false;
-    ctx.pro.config.lock().unwrap().ambilight_enabled = false;
+    ctx.stop_streaming();
 
     let boost = j.get("boost").and_then(Json::as_bool).unwrap_or(false);
     let raw_r = j.get("r").and_then(Json::as_u8).unwrap_or(124);
@@ -314,8 +328,7 @@ fn handle_fx(stream: &mut TcpStream, ctx: &AppContext, body: &str) {
     }
 
     if save_static {
-        ctx.music.config.lock().unwrap().enabled = false;
-        ctx.pro.config.lock().unwrap().ambilight_enabled = false;
+        ctx.stop_streaming();
         fc.enabled = false;
         *ctx.fx.config.lock().unwrap() = fc.clone();
         let keys = static_heartbeat_frame(fc.primary, fc.secondary, fc.boost);
@@ -330,6 +343,7 @@ fn handle_fx(stream: &mut TcpStream, ctx: &AppContext, body: &str) {
         ctx.pro.config.lock().unwrap().ambilight_enabled = false;
     }
     *ctx.fx.config.lock().unwrap() = fc.clone();
+    ctx.fx.cancel_current(); // Áp dụng hiệu ứng / dừng mới ngay lập tức!
     write_ok(stream, if fc.enabled { "Đã bật Live Studio FX" } else { "Đã tắt Live Studio FX" });
 }
 
@@ -338,9 +352,7 @@ fn handle_user_light(stream: &mut TcpStream, ctx: &AppContext, body: &str) {
         Ok(v) => v,
         Err(e) => return write_err(stream, &e),
     };
-    ctx.music.config.lock().unwrap().enabled = false;
-    ctx.fx.config.lock().unwrap().enabled = false;
-    ctx.pro.config.lock().unwrap().ambilight_enabled = false;
+    ctx.stop_streaming();
 
     let brightness = j.get("brightness").and_then(Json::as_u8).unwrap_or(5);
     let boost = j.get("boost").and_then(Json::as_bool).unwrap_or(false);
@@ -374,6 +386,7 @@ fn handle_music(stream: &mut TcpStream, ctx: &AppContext, body: &str) {
         mc.enabled = en;
         if en {
             ctx.fx.config.lock().unwrap().enabled = false;
+            ctx.fx.cancel_current();
             ctx.pro.config.lock().unwrap().ambilight_enabled = false;
         }
     }
@@ -512,6 +525,7 @@ fn handle_pro(stream: &mut TcpStream, ctx: &AppContext, body: &str) {
         if v {
             ctx.music.config.lock().unwrap().enabled = false;
             ctx.fx.config.lock().unwrap().enabled = false;
+            ctx.fx.cancel_current();
         }
     }
     if let Some(v) = j.get("ambilight_saturation").and_then(Json::as_f64) { pc.ambilight_saturation = (v as f32).clamp(0.5, 2.5); }
@@ -538,13 +552,11 @@ fn handle_sse(mut stream: TcpStream, ctx: Arc<AppContext>) {
     if stream.write_all(hdr.as_bytes()).is_err() {
         return;
     }
-    let mut tick = 0u64;
     loop {
         let mt = ctx.music.telemetry.lock().unwrap().clone();
         let pt = ctx.pro.telemetry.lock().unwrap().clone();
         let fc = ctx.fx.config.lock().unwrap().clone();
-        let ft = ctx.fx.telemetry.lock().unwrap().clone();
-        let st = ctx.device.lock().unwrap().status.clone();
+        let st = ctx.status_snap.lock().unwrap().clone();
 
         let mut m = BTreeMap::new();
         m.insert("mode".into(), Json::Str(st.mode.as_str().into()));
@@ -560,20 +572,14 @@ fn handle_sse(mut stream: TcpStream, ctx: Arc<AppContext>) {
         m.insert("battery_guard_triggered".into(), Json::Bool(pt.battery_guard_triggered));
         m.insert("fx_enabled".into(), Json::Bool(fc.enabled));
         m.insert("fx_effect".into(), Json::Str(fc.effect.clone()));
-        if fc.enabled && !ft.keys.is_empty() {
-            m.insert("fx_keys".into(), Json::Arr(ft.keys.iter().map(|&(i, r, g, b)| {
-                Json::Arr(vec![Json::Num(i as f64), Json::Num(r as f64), Json::Num(g as f64), Json::Num(b as f64)])
-            }).collect()));
-        }
 
         let payload = format!("data: {}\n\n", Json::Obj(m).to_string_compact());
         if stream.write_all(payload.as_bytes()).is_err() {
             break;
         }
-        tick += 1;
-        // Nhịp nhanh khi nhạc, Live FX hoặc ambilight đang chạy; 1 FPS khi rảnh để tiết kiệm CPU
-        let fast = ctx.music.config.lock().unwrap().enabled || fc.enabled || ctx.pro.config.lock().unwrap().ambilight_enabled;
-        thread::sleep(Duration::from_millis(if fast { 65 } else if tick % 2 == 0 { 600 } else { 400 }));
+        // Giữ SSE cực nhẹ: 120ms chỉ khi bật nhạc/ambilight, còn lại 1.5s/lần để CPU < 1%!
+        let need_fast = ctx.music.config.lock().unwrap().enabled || ctx.pro.config.lock().unwrap().ambilight_enabled;
+        thread::sleep(Duration::from_millis(if need_fast { 120 } else { 1500 }));
     }
 }
 

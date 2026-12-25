@@ -90,9 +90,8 @@ button {
   flex-direction: column;
   gap: 16px;
   padding: 20px 14px;
-  background: rgba(15, 15, 35, 0.92);
+  background: #121127;
   border-right: 1px solid var(--color-border);
-  backdrop-filter: blur(14px);
   z-index: 20;
 }
 
@@ -410,17 +409,17 @@ button {
   box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.85);
 }
 
-/* 2 Dải LED chạy dọc 2 bên sườn XINMENG M75 */
+/* 2 Dải LED chạy dọc 2 bên sườn XINMENG M75 (nhẹ, không blur động gây lag WebKit2GTK) */
 .kb-side-led {
   position: absolute;
   top: 32px;
   bottom: 32px;
   width: 6px;
   border-radius: 99px;
-  background: linear-gradient(180deg, #7C3AED, #06B6D4, #F43F5E);
-  box-shadow: 0 0 14px 3px var(--side-glow, rgba(124, 58, 237, 0.7));
-  transition: opacity var(--t-fast);
+  background: #7C3AED;
+  border: 1px solid rgba(255, 255, 255, 0.25);
   z-index: 3;
+  contain: strict;
 }
 .kb-side-left { left: 4px; }
 .kb-side-right { right: 4px; }
@@ -455,12 +454,9 @@ button {
 .keycap {
   position: absolute;
   border-radius: 7px;
-  background: linear-gradient(180deg, #272543 0%, #1C1A33 100%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow:
-    0 4px 0 #0B0A17,
-    0 0 14px -2px var(--led, rgba(124, 58, 237, 0.5)),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  background-color: #1F1D38;
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 3px 0 #0B0A17;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -469,37 +465,27 @@ button {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.01em;
-  transition: transform 70ms ease, box-shadow 90ms ease, border-color 90ms ease;
   cursor: pointer;
   overflow: hidden;
+  contain: layout style paint;
 }
 
-.keycap::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 50% 85%, var(--led, rgba(124, 58, 237, 0.45)), transparent 75%);
-  opacity: var(--led-op, 0.55);
-  pointer-events: none;
-}
-
-.keycap .k-lbl { position: relative; z-index: 1; text-shadow: 0 1px 3px rgba(0,0,0,0.9); line-height: 1; }
+.keycap .k-lbl { position: relative; z-index: 1; text-shadow: 0 1px 2px rgba(0,0,0,0.85); line-height: 1; }
 .keycap .k-sub { position: relative; z-index: 1; font-size: 8px; color: #67E8F9; margin-top: 2px; max-width: 92%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .keycap:hover {
-  border-color: rgba(255, 255, 255, 0.55);
+  border-color: rgba(255, 255, 255, 0.7);
   z-index: 3;
 }
 
 .keycap.selected {
   border: 2px solid #FFFFFF;
-  box-shadow: 0 4px 0 #0B0A17, 0 0 18px var(--color-accent), inset 0 0 8px rgba(255, 255, 255, 0.35);
+  outline: 2px solid var(--color-accent);
   z-index: 4;
 }
 
 .keycap.pressed {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 #0B0A17, 0 0 22px var(--color-cyan);
+  transform: translateY(2px);
   border-color: var(--color-cyan);
 }
 
@@ -958,8 +944,7 @@ dialog.m75-modal {
   padding: 20px;
 }
 dialog.m75-modal::backdrop {
-  background: rgba(6, 6, 18, 0.78);
-  backdrop-filter: blur(6px);
+  background: rgba(6, 6, 18, 0.85);
 }
 
 /* Toast Notification */
@@ -1017,9 +1002,8 @@ dialog.m75-modal::backdrop {
     right: 0;
     bottom: 0;
     padding: 6px 6px calc(6px + var(--safe-bottom));
-    background: rgba(15, 15, 35, 0.96);
+    background: #121127;
     border-top: 1px solid var(--color-border);
-    backdrop-filter: blur(14px);
     z-index: 40;
   }
   .mnav-btn {

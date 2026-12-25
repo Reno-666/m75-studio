@@ -168,29 +168,18 @@ pub fn pkt_24g_user_light_mode(brightness: u8) -> [u8; 33] {
     finalize_24g(mode_pkt)
 }
 
-/// Chỉ gửi các chunk 0x14 có dữ liệu thay đổi so với khung trước (+ chunk 20 chốt AA 55) để mượt trên 2.4GHz
-pub fn pkts_24g_user_light_delta(prev: Option<&[u8; 576]>, next: &[u8; 576]) -> Vec<[u8; 33]> {
-    let mut out = Vec::with_capacity(21);
-    let mut any_changed = prev.is_none();
+/// Đóng gói đủ 21 chunk 0x14 (576B) theo đúng thứ tự 0..20 cho firmware 2.4GHz (không kèm gói 0x05 mode)
+pub fn pkts_24g_user_light_chunks(colors: &[(u8, u8, u8, u8)]) -> [[u8; 33]; 21] {
+    let buf = build_user_light_buffer(colors);
+    let mut out = [[0u8; 33]; 21];
     for i in 0..21usize {
         let len = if i == 20 { 16 } else { 28 };
-        let start = i * 28;
-        let slice = &next[start..start + len];
-        let changed = match prev {
-            Some(p) => &p[start..start + len] != slice,
-            None => true,
-        };
-        if changed {
-            any_changed = true;
-        }
-        if changed || (i == 20 && any_changed) {
-            let mut pkt = [0u8; 33];
-            pkt[1] = 0x14;
-            pkt[2] = len as u8;
-            pkt[3] = i as u8;
-            pkt[4..4 + len].copy_from_slice(slice);
-            out.push(finalize_24g(pkt));
-        }
+        let mut pkt = [0u8; 33];
+        pkt[1] = 0x14;
+        pkt[2] = len as u8;
+        pkt[3] = i as u8;
+        pkt[4..4 + len].copy_from_slice(&buf[i * 28..i * 28 + len]);
+        out[i] = finalize_24g(pkt);
     }
     out
 }
@@ -645,13 +634,13 @@ mod tests {
     }
 
     #[test]
-    fn test_user_light_delta_and_boost() {
-        let b1 = build_user_light_buffer(&[(55, 120, 0, 200)]);
-        let b2 = build_user_light_buffer(&[(55, 120, 0, 200), (60, 255, 0, 20)]);
-        let pkts = pkts_24g_user_light_delta(Some(&b1), &b2);
-        // Chỉ gửi chunk chứa key 60 + chunk 20 (AA 55) => 2 gói thay vì 21!
-        assert_eq!(pkts.len(), 2);
-        assert_eq!(pkts.last().unwrap()[3], 20);
+    fn test_user_light_chunks_and_boost() {
+        let pkts = pkts_24g_user_light_chunks(&[(55, 120, 0, 200), (60, 255, 0, 20)]);
+        assert_eq!(pkts.len(), 21);
+        assert_eq!(pkts[0][3], 0);
+        assert_eq!(pkts[20][3], 20);
+        assert_eq!(pkts[20][2], 16);
+        assert_eq!(&pkts[20][18..20], &[0xAA, 0x55]);
 
         let (r, g, b) = boost_rgb(124, 58, 237, true);
         assert_eq!(b, 255);

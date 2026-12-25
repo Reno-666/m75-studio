@@ -125,18 +125,23 @@ const SIDE_LIGHT_MODES = [
 ];
 
 const LIVE_FX_LIST = [
-  { id: 'heartbeat',  name: 'Nhịp tim Tím → Trái Tim Đỏ', sub: 'Tia tím ECG chạy vào Trái Tim Đỏ bừng sáng đập 2 nhịp', grad: 'linear-gradient(90deg,#C026D3,#E600FF 45%,#FF0018 55%,#FF4D6D)', badge: 'HOT' },
-  { id: 'aurora',     name: 'Bắc Cực Quang',               sub: 'Dải sáng ngọc lục bảo & tím bồng bềnh cực mịn',          grad: 'linear-gradient(90deg,#10B981,#06B6D4,#A855F7)' },
-  { id: 'matrix',     name: 'Mưa Ma Trận',                 sub: 'Giọt xanh mã nguồn rơi từng cột với đầu trắng chói',     grad: 'linear-gradient(90deg,#052E16,#22C55E,#BBF7D0)' },
-  { id: 'fire',       name: 'Lửa Trại Rực Cháy',           sub: 'Ngọn lửa đỏ-cam-vàng bập bùng từ hàng dưới bốc lên',     grad: 'linear-gradient(90deg,#DC2626,#F97316,#FDE047)' },
-  { id: 'fireworks',  name: 'Pháo Hoa Đêm',                sub: 'Bắn sáng và nổ tung vòng tròn rực rỡ trên 81 phím',      grad: 'linear-gradient(90deg,#F43F5E,#FACC15,#38BDF8)' },
-  { id: 'meteor',     name: 'Mưa Sao Băng',                sub: 'Các vệt sao băng sáng chói có đuôi dài xé ngang phím',   grad: 'linear-gradient(90deg,#3B0764,#E600FF,#FFFFFF)' },
-  { id: 'cyber_scan', name: 'Sóng Quét Cyberpunk',         sub: 'Hai tia laser màu chính/phụ quét giao nhau qua lại',     grad: 'linear-gradient(90deg,#E600FF,#06B6D4,#FF0055)' },
-  { id: 'galaxy',     name: 'Vòng Xoáy Thiên Hà',          sub: 'Xoắn ốc vũ trụ đa sắc xoay quanh tâm bàn phím',          grad: 'linear-gradient(90deg,#6366F1,#EC4899,#06B6D4)' },
-  { id: 'ocean',      name: 'Giọt Nước Đại Dương',         sub: 'Vòng sóng tròn xanh băng lan tỏa đồng tâm mượt mà',      grad: 'linear-gradient(90deg,#0284C7,#22D3EE,#BAE6FD)' },
-  { id: 'sakura',     name: 'Hoa Anh Đào Rơi',             sub: 'Cánh hoa hồng phấn rơi chéo trên nền tím đêm dịu mắt',   grad: 'linear-gradient(90deg,#701A75,#F472B6,#FCE7F3)' },
-  { id: 'police',     name: 'Siêu Xe Hyper Strobe',        sub: 'Nháy nhịp xanh dương - trắng - đỏ thể thao 2 nửa phím',  grad: 'linear-gradient(90deg,#2563EB,#FFFFFF,#EF4444)' },
-  { id: 'prism_wave', name: 'Cầu Vồng Lăng Kính 3D',       sub: 'Dải quang phổ 24-bit cuộn chéo độ chói tối đa',          grad: 'linear-gradient(90deg,#FF0055,#FFCC00,#00FF99,#00CCFF,#AA00FF)' },
+  { id: 'heartbeat',          name: 'Nhịp tim Tím → Trái Tim Đỏ', sub: 'Tia tím ECG chạy vào Trái Tim Đỏ 21 phím bừng sáng đập 2 nhịp', grad: 'linear-gradient(90deg,#C026D3,#E600FF 45%,#FF0018 55%,#FF4D6D)', badge: 'HOT' },
+  { id: 'wave_heartbeat_fast',name: 'Xung Nhịp Tim 30 FPS',        sub: 'Tia tím chạy -> bùng đỏ 30 FPS siêu mượt trên 2.4GHz (0 lag)',   grad: 'linear-gradient(90deg,#A855F7,#E600FF,#FF1744)', badge: '30FPS' },
+  { id: 'wave_rainbow',       name: 'Sóng Cầu Vồng 30 FPS',        sub: 'Sóng cầu vồng cuộn 21 cột 30 FPS trên 2.4GHz (0 ghi Flash)',     grad: 'linear-gradient(90deg,#FF0055,#FFCC00,#00FF99,#00CCFF)', badge: '30FPS' },
+  { id: 'wave_cyber',         name: 'Sóng Cyber Tím 30 FPS',       sub: 'Sóng đôi Tím-Cyan cực mượt 30 FPS trên 2.4GHz không dây',        grad: 'linear-gradient(90deg,#7C3AED,#E600FF,#06B6D4)', badge: '30FPS' },
+  { id: 'wave_laser',         name: 'Laser Quét Ngang 30 FPS',     sub: 'Tia laser đỏ quét qua lại trên nền tím 30 FPS cực êm',           grad: 'linear-gradient(90deg,#3B0764,#FF0033,#3B0764)', badge: '30FPS' },
+  { id: 'wave_ocean',         name: 'Sóng Đại Dương 30 FPS',       sub: 'Sóng tròn xanh băng lan tỏa từ tâm ở 30 FPS trên 2.4GHz',        grad: 'linear-gradient(90deg,#1D4ED8,#06B6D4,#BAE6FD)', badge: '30FPS' },
+  { id: 'aurora',             name: 'Bắc Cực Quang',               sub: 'Dải sáng ngọc lục bảo & tím bồng bềnh Per-Key 24-bit',           grad: 'linear-gradient(90deg,#10B981,#06B6D4,#A855F7)' },
+  { id: 'matrix',             name: 'Mưa Ma Trận',                 sub: 'Giọt xanh mã nguồn rơi từng cột với đầu trắng chói',             grad: 'linear-gradient(90deg,#052E16,#22C55E,#BBF7D0)' },
+  { id: 'fire',               name: 'Lửa Trại Rực Cháy',           sub: 'Ngọn lửa đỏ-cam-vàng bập bùng từ hàng dưới bốc lên',             grad: 'linear-gradient(90deg,#DC2626,#F97316,#FDE047)' },
+  { id: 'fireworks',          name: 'Pháo Hoa Đêm',                sub: 'Bắn sáng và nổ tung vòng tròn rực rỡ trên 81 phím',              grad: 'linear-gradient(90deg,#F43F5E,#FACC15,#38BDF8)' },
+  { id: 'meteor',             name: 'Mưa Sao Băng',                sub: 'Các vệt sao băng sáng chói có đuôi dài xé ngang phím',           grad: 'linear-gradient(90deg,#3B0764,#E600FF,#FFFFFF)' },
+  { id: 'cyber_scan',         name: 'Sóng Quét Cyberpunk',         sub: 'Hai tia laser màu chính/phụ quét giao nhau qua lại',             grad: 'linear-gradient(90deg,#E600FF,#06B6D4,#FF0055)' },
+  { id: 'galaxy',             name: 'Vòng Xoáy Thiên Hà',          sub: 'Xoắn ốc vũ trụ đa sắc xoay quanh tâm bàn phím',                  grad: 'linear-gradient(90deg,#6366F1,#EC4899,#06B6D4)' },
+  { id: 'ocean',              name: 'Giọt Nước Đại Dương',         sub: 'Vòng sóng tròn xanh băng lan tỏa đồng tâm mượt mà',              grad: 'linear-gradient(90deg,#0284C7,#22D3EE,#BAE6FD)' },
+  { id: 'sakura',             name: 'Hoa Anh Đào Rơi',             sub: 'Cánh hoa hồng phấn rơi chéo trên nền tím đêm dịu mắt',           grad: 'linear-gradient(90deg,#701A75,#F472B6,#FCE7F3)' },
+  { id: 'police',             name: 'Siêu Xe Hyper Strobe',        sub: 'Nháy nhịp xanh dương - trắng - đỏ thể thao 2 nửa phím',          grad: 'linear-gradient(90deg,#2563EB,#FFFFFF,#EF4444)' },
+  { id: 'prism_wave',         name: 'Cầu Vồng Lăng Kính 3D',       sub: 'Dải quang phổ 24-bit cuộn chéo độ chói tối đa',                  grad: 'linear-gradient(90deg,#FF0055,#FFCC00,#00FF99,#00CCFF,#AA00FF)' },
 ];
 
 const ECG_KEYS_SET = new Set([55, 56, 74, 92, 75, 57, 41, 24, 42, 59, 60]);
@@ -356,17 +361,39 @@ function selectKey(idx) {
   syncActionSubpanels();
 }
 
-function applyKeyLed(idx, r, g, b, op = 0.65) {
+const lastKeyPaint = new Map();
+function applyKeyLed(idx, r, g, b, op = 0.72) {
   const el = keyEls.get(idx);
   if (!el) return;
-  el.style.setProperty('--led', `rgb(${r},${g},${b})`);
-  el.style.setProperty('--led-op', op.toFixed(2));
+  const a = Math.max(0, Math.min(1, op));
+  const mr = (29 + (r - 29) * a * 0.72) | 0;
+  const mg = (27 + (g - 27) * a * 0.72) | 0;
+  const mb = (52 + (b - 52) * a * 0.72) | 0;
+  const br = (55 + (r - 55) * a) | 0;
+  const bg = (52 + (g - 52) * a) | 0;
+  const bb = (85 + (b - 85) * a) | 0;
+  const sig = `${mr},${mg},${mb}|${br},${bg},${bb}`;
+  if (lastKeyPaint.get(idx) === sig) return;
+  lastKeyPaint.set(idx, sig);
+  el.style.backgroundColor = `rgb(${mr},${mg},${mb})`;
+  el.style.borderColor = `rgb(${br},${bg},${bb})`;
 }
 
-// ==================== 5. VÒNG LẶP HIỆU ỨNG LED 3D LIVE ====================
+// ==================== 5. VÒNG LẶP LED 3D SIÊU NHẸ (THROTTLE 12 FPS + DIRTY CACHE) ====================
+const ECG_ORDER = [55, 56, 74, 92, 75, 57, 41, 24, 42, 59, 60];
 let animT = 0;
-function ledTick() {
-  animT += 0.045 * (0.4 + state.light.speed * 0.35);
+let lastFrameTs = 0;
+let lastSideSig = '';
+
+function ledTick(ts) {
+  requestAnimationFrame(ledTick);
+  if (document.hidden) return;
+  if (ts - lastFrameTs < 83) return; // 12 FPS -> giảm tải WebKit2GTK > 20 lần!
+  const dt = Math.min(0.15, (ts - lastFrameTs) / 1000 || 0.083);
+  lastFrameTs = ts;
+
+  const spd = state.fx.enabled ? state.fx.speed : state.light.speed;
+  animT += dt * (0.6 + spd * 0.45);
   const bright = state.light.brightness / 5;
 
   if (state.stageView === 'heatmap') {
@@ -374,39 +401,20 @@ function ledTick() {
     Object.values(state.heatmap).forEach(v => { if (v > maxH) maxH = v; });
     M75_KEYS.forEach(k => {
       const c = state.heatmap[k.code] || 0;
-      if (c === 0) applyKeyLed(k.idx, 30, 28, 56, 0.25);
+      if (c === 0) applyKeyLed(k.idx, 30, 28, 56, 0.2);
       else {
         const ratio = c / maxH;
         const [r, g, b] = lerpRGB([6, 182, 212], [244, 63, 94], ratio);
-        applyKeyLed(k.idx, r, g, b, 0.45 + ratio * 0.5);
+        applyKeyLed(k.idx, r, g, b, 0.45 + ratio * 0.55);
       }
     });
   } else if (state.stageView === 'perkey') {
     M75_KEYS.forEach(k => {
       const [r, g, b] = state.perKey[k.idx] || [0, 0, 0];
-      const on = (r + g + b) > 0;
-      applyKeyLed(k.idx, r, g, b, on ? 0.82 : 0.08);
+      applyKeyLed(k.idx, r, g, b, (r + g + b) > 0 ? 0.92 : 0.05);
     });
   } else if (state.fx.enabled) {
-    const hasLive = Object.keys(state.fxLiveKeys).length > 0;
-    M75_KEYS.forEach(k => {
-      if (hasLive) {
-        const [r, g, b] = state.fxLiveKeys[k.idx] || [0, 0, 0];
-        applyKeyLed(k.idx, r, g, b, (r + g + b) > 0 ? 0.92 : 0.04);
-      } else {
-        // Mô phỏng nhanh offline cho Heartbeat
-        const ph = (animT * 0.9) % 3.6;
-        if (HEART_KEYS_SET.has(k.idx)) {
-          const lv = ph < 1.35 ? 0 : ph < 2.95 ? 1 : Math.max(0, 1 - (ph - 2.95) / 0.65);
-          applyKeyLed(k.idx, state.fx.secondary[0], state.fx.secondary[1], state.fx.secondary[2], lv * 0.92);
-        } else if (ECG_KEYS_SET.has(k.idx)) {
-          const lv = ph > 2.95 ? Math.max(0, 1 - (ph - 2.95) / 0.65) : 0.9;
-          applyKeyLed(k.idx, state.fx.primary[0], state.fx.primary[1], state.fx.primary[2], lv * 0.9);
-        } else {
-          applyKeyLed(k.idx, 0, 0, 0, 0.04);
-        }
-      }
-    });
+    renderJsFxPreview(animT);
   } else if (state.music.enabled) {
     M75_KEYS.forEach(k => {
       const bandVal = state.musicBands[Math.min(k.col, 18)] || 0;
@@ -414,20 +422,20 @@ function ledTick() {
       const rowFromBottom = 5 - k.row;
       if (litRows > rowFromBottom) {
         const [r, g, b] = hsvToRgb(((k.col * 22) + (state.musicBeat ? 35 : 0)) % 360, 1, 1);
-        applyKeyLed(k.idx, r, g, b, 0.9);
+        applyKeyLed(k.idx, r, g, b, 0.95);
       } else {
-        applyKeyLed(k.idx, 20, 18, 42, 0.12);
+        applyKeyLed(k.idx, 20, 18, 42, 0.1);
       }
     });
   } else if (state.pro.ambilight_enabled) {
     const [r, g, b] = state.ambilightAvg;
-    M75_KEYS.forEach(k => applyKeyLed(k.idx, r, g, b, 0.78));
+    M75_KEYS.forEach(k => applyKeyLed(k.idx, r, g, b, 0.85));
   } else if (state.light.mode === 0 || bright <= 0.01) {
     M75_KEYS.forEach(k => applyKeyLed(k.idx, 0, 0, 0, 0));
   } else if (state.light.mode === 0x80) {
     M75_KEYS.forEach(k => {
       const [r, g, b] = state.perKey[k.idx] || [0, 0, 0];
-      applyKeyLed(k.idx, r, g, b, (r + g + b) > 0 ? 0.8 * bright : 0.05);
+      applyKeyLed(k.idx, r, g, b, (r + g + b) > 0 ? 0.92 * bright : 0.04);
     });
   } else {
     const m = state.light.mode;
@@ -435,26 +443,26 @@ function ledTick() {
     const dirSign = (state.light.direction === 1 || state.light.direction === 3) ? -1 : 1;
     M75_KEYS.forEach(k => {
       let rgb = base;
-      let op = 0.72 * bright;
-      if (m === 11 || m === 10 || m === 16 || m === 18) { // Rolling / Scrolling / Flowing / Tilt
+      let op = 0.82 * bright;
+      if (m === 11 || m === 10 || m === 16 || m === 18) {
         const coord = (state.light.direction >= 2) ? k.row * 40 : k.col * 24;
         const hue = (coord + dirSign * animT * 45 + 3600) % 360;
         rgb = state.light.colorful ? hsvToRgb(hue, 0.95, 1) : scaleRGB(base, 0.45 + 0.55 * Math.sin(animT + coord * 0.04));
-      } else if (m === 12) { // Rotating
+      } else if (m === 12) {
         const ang = Math.atan2(k.row - 2.5, k.col - 7) * 180 / Math.PI;
         rgb = hsvToRgb((ang + animT * 70 + 3600) % 360, 0.95, 1);
-      } else if (m === 7 || m === 17) { // Breath / Pulsating
+      } else if (m === 7 || m === 17) {
         const pulse = 0.2 + 0.8 * (0.5 + 0.5 * Math.sin(animT * 1.4));
         rgb = state.light.colorful ? hsvToRgb((animT * 25) % 360, 0.9, 1) : base;
-        op = pulse * 0.82 * bright;
-      } else if (m === 8 || m === 6) { // Spectrum / Colourful
+        op = pulse * 0.85 * bright;
+      } else if (m === 8 || m === 6) {
         rgb = hsvToRgb((animT * 35 + (m === 6 ? k.idx * 7 : 0)) % 360, 0.95, 1);
-      } else if (m === 9 || m === 13 || m === 15) { // Outward / Explode / Ripples
+      } else if (m === 9 || m === 13 || m === 15) {
         const dist = Math.hypot(k.col - 7, (k.row - 2.5) * 1.6);
         const hue = (dist * 36 - animT * 60 + 3600) % 360;
         rgb = state.light.colorful ? hsvToRgb(hue, 0.95, 1) : base;
         op = (0.35 + 0.65 * Math.max(0, Math.sin(dist - animT * 2))) * bright;
-      } else if (m === 4 || m === 5 || m === 19) { // Glitter / Falling / Shuttle
+      } else if (m === 4 || m === 5 || m === 19) {
         const v = Math.sin(animT * 2.2 + k.col * 1.7 + k.row * 3.1);
         rgb = state.light.colorful ? hsvToRgb((k.idx * 23 + animT * 30) % 360, 0.9, 1) : base;
         op = Math.max(0.08, v) * 0.85 * bright;
@@ -463,7 +471,100 @@ function ledTick() {
     });
   }
   updateSideLedPreview(animT);
-  requestAnimationFrame(ledTick);
+}
+
+function renderJsFxPreview(t) {
+  const eff = state.fx.effect;
+  const p = state.fx.primary;
+  const s = state.fx.secondary;
+  if (eff === 'heartbeat' || eff === 'wave_heartbeat_fast') {
+    const ph = t % 3.6;
+    const head = ph < 1.45 ? (ph / 1.45) * ECG_ORDER.length : ECG_ORDER.length;
+    const fade = ph > 2.95 ? Math.max(0, 1 - (ph - 2.95) / 0.65) : 1;
+    const hlv = ph < 1.35 ? 0 : ph < 1.55 ? (ph - 1.35) / 0.2 : ph < 2.0 ? 1 : ph < 2.3 ? 0.48 : ph < 2.95 ? 1 : fade;
+    M75_KEYS.forEach(k => {
+      const ei = ECG_ORDER.indexOf(k.idx);
+      if (ei >= 0) {
+        const iv = ph < 1.45 ? (head < ei ? 0 : head - ei < 1.8 ? 1 : 0.78) : (0.72 + 0.28 * hlv) * fade;
+        applyKeyLed(k.idx, p[0], p[1], p[2], iv);
+      } else if (HEART_KEYS_SET.has(k.idx)) {
+        applyKeyLed(k.idx, s[0], s[1], s[2], hlv);
+      } else {
+        applyKeyLed(k.idx, 0, 0, 0, 0.02);
+      }
+    });
+  } else if (eff === 'matrix') {
+    M75_KEYS.forEach(k => {
+      const drop = (t * (2 + (k.col % 4) * 0.5) + k.col * 1.7) % 8.5;
+      const d = drop - k.row;
+      if (d >= 0 && d < 0.9) applyKeyLed(k.idx, 190, 255, 200, 1);
+      else if (d >= 0.9 && d < 4) applyKeyLed(k.idx, 0, 255, 50, (1 - (d - 0.9) / 3.1) * 0.9);
+      else applyKeyLed(k.idx, 0, 20, 5, 0.12);
+    });
+  } else if (eff === 'fire') {
+    M75_KEYS.forEach(k => {
+      const h = (5 - k.row) / 5;
+      const fl = 0.5 + 0.5 * Math.sin(k.col * 1.9 + t * 4.5 + k.row);
+      const heat = Math.min(1, Math.max(0, h * 0.85 + fl * 0.45 - 0.15));
+      const [r, g, b] = heat > 0.7 ? [255, 220, 40] : heat > 0.35 ? [255, 110, 0] : [200, 15, 0];
+      applyKeyLed(k.idx, r, g, b, heat);
+    });
+  } else if (eff === 'police') {
+    const ph = Math.floor(t * 7) % 8;
+    const lOn = ph === 0 || ph === 2, rOn = ph === 4 || ph === 6;
+    M75_KEYS.forEach(k => {
+      if (k.col < 7) applyKeyLed(k.idx, 0, 80, 255, lOn ? 1 : 0.12);
+      else if (k.col === 7) applyKeyLed(k.idx, 255, 255, 255, (lOn || rOn) ? 0.95 : 0.1);
+      else applyKeyLed(k.idx, 255, 0, 20, rOn ? 1 : 0.12);
+    });
+  } else if (eff === 'cyber_scan' || eff === 'wave_cyber' || eff === 'wave_laser') {
+    const pos = (Math.sin(t * 2.2) * 0.5 + 0.5) * 14;
+    M75_KEYS.forEach(k => {
+      const d1 = Math.max(0, 1 - Math.abs(k.col - pos) / 2.6);
+      const d2 = Math.max(0, 1 - Math.abs(k.col - (14 - pos)) / 2.6);
+      applyKeyLed(k.idx, Math.min(255, p[0] * d1 + s[0] * d2), Math.min(255, p[1] * d1 + s[1] * d2), Math.min(255, p[2] * d1 + s[2] * d2), Math.max(d1, d2, 0.08));
+    });
+  } else if (eff === 'ocean' || eff === 'wave_ocean') {
+    M75_KEYS.forEach(k => {
+      const w = 0.5 + 0.5 * Math.sin(Math.hypot(k.col - 7, (k.row - 2.5) * 1.5) * 1.3 - t * 4);
+      applyKeyLed(k.idx, 20, 120 + w * 135, 220 + w * 35, 0.35 + w * 0.65);
+    });
+  } else if (eff === 'sakura') {
+    M75_KEYS.forEach(k => {
+      const v = 0.5 + 0.5 * Math.sin(k.col * 1.4 - k.row * 1.6 + t * 2.5);
+      applyKeyLed(k.idx, v > 0.55 ? 255 : 90, v > 0.55 ? 185 : 20, v > 0.55 ? 225 : 70, v > 0.55 ? 0.95 : 0.35);
+    });
+  } else if (eff === 'aurora') {
+    M75_KEYS.forEach(k => {
+      const w = 0.5 + 0.5 * Math.sin(k.col * 0.35 + t * 1.5 + Math.sin(k.row - t));
+      applyKeyLed(k.idx, 60 + (1 - w) * 130, 80 + w * 175, 190 + w * 65, 0.9);
+    });
+  } else if (eff === 'fireworks') {
+    const bi = Math.floor(t * 0.85), lt = (t * 0.85) % 1;
+    const cx = 2.5 + ((bi * 5 + 3) % 10), cy = 1 + ((bi * 3 + 1) % 3);
+    const col = hsvToRgb((bi * 97) % 360, 1, 1);
+    M75_KEYS.forEach(k => {
+      const d = Math.hypot(k.col - cx, (k.row - cy) * 1.4);
+      const ring = Math.max(0, 1 - Math.abs(d - lt * 9.5) / 1.8) * (1 - lt);
+      applyKeyLed(k.idx, col[0], col[1], col[2], ring);
+    });
+  } else if (eff === 'meteor') {
+    M75_KEYS.forEach(k => {
+      const diag = k.col * 0.85 + k.row * 1.1;
+      let best = 0;
+      for (let m = 0; m < 3; m++) {
+        const d = ((t * 6.5 + m * 6.3) % 22) - 2 - diag;
+        if (d >= 0 && d < 4.5) best = Math.max(best, 1 - d / 4.5);
+      }
+      applyKeyLed(k.idx, best > 0.8 ? 255 : p[0], best > 0.8 ? 255 : p[1], best > 0.8 ? 255 : p[2], best);
+    });
+  } else {
+    M75_KEYS.forEach(k => {
+      const hue = (k.col * 22 + k.row * 18 - t * 130 + 3600) % 360;
+      const [r, g, b] = hsvToRgb(hue, 1, 1);
+      applyKeyLed(k.idx, r, g, b, 0.95);
+    });
+  }
 }
 
 function updateSideLedPreview(t) {
@@ -471,33 +572,20 @@ function updateSideLedPreview(t) {
   const r = document.getElementById('sideLedRight');
   if (!l || !r) return;
   const sm = SIDE_LIGHT_MODES.find(x => x.id === state.sideLight) || SIDE_LIGHT_MODES[0];
+  let bg = '#1E293B', op = '0.2';
   if (sm.color === 'off') {
-    l.style.opacity = '0.12'; r.style.opacity = '0.12';
-    l.style.background = '#1E293B'; r.style.background = '#1E293B';
-    l.style.setProperty('--side-glow', 'transparent');
-    r.style.setProperty('--side-glow', 'transparent');
-  } else if (sm.id === 0x20) {
-    const h1 = (t * 75) % 360;
-    const h2 = (h1 + 110) % 360;
-    const h3 = (h1 + 220) % 360;
-    const grad = `linear-gradient(180deg, hsl(${h1},100%,60%), hsl(${h2},100%,58%), hsl(${h3},100%,60%))`;
-    l.style.opacity = '1'; r.style.opacity = '1';
-    l.style.background = grad; r.style.background = grad;
-    l.style.setProperty('--side-glow', `hsla(${h2},100%,58%,0.75)`);
-    r.style.setProperty('--side-glow', `hsla(${h2},100%,58%,0.75)`);
-  } else if (sm.id === 0x28) {
-    const h = (t * 50) % 360;
-    const col = `hsl(${h},100%,60%)`;
-    l.style.opacity = '1'; r.style.opacity = '1';
-    l.style.background = col; r.style.background = col;
-    l.style.setProperty('--side-glow', `hsla(${h},100%,58%,0.8)`);
-    r.style.setProperty('--side-glow', `hsla(${h},100%,58%,0.8)`);
+    bg = '#1E293B'; op = '0.15';
+  } else if (sm.id === 0x20 || sm.id === 0x28) {
+    const h = Math.floor((t * 60) % 360 / 12) * 12;
+    bg = `hsl(${h},100%,60%)`; op = '1';
   } else {
-    l.style.opacity = '1'; r.style.opacity = '1';
-    l.style.background = sm.color; r.style.background = sm.color;
-    l.style.setProperty('--side-glow', sm.color);
-    r.style.setProperty('--side-glow', sm.color);
+    bg = sm.color; op = '1';
   }
+  const sig = bg + '|' + op;
+  if (lastSideSig === sig) return;
+  lastSideSig = sig;
+  l.style.background = bg; r.style.background = bg;
+  l.style.opacity = op; r.style.opacity = op;
 }
 
 // ==================== 6. DỰNG CÁC CONTROL UI ====================

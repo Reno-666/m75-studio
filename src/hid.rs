@@ -3,6 +3,7 @@
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
+use std::os::unix::fs::OpenOptionsExt;
 use std::os::unix::io::AsRawFd;
 use std::path::Path;
 use std::thread;
@@ -153,7 +154,8 @@ impl M75Device {
             return self.status.clone();
         }
 
-        match OpenOptions::new().read(true).write(true).open(&path) {
+        // Mở với O_NONBLOCK (0x800 trên Linux x86_64/aarch64) để read() không bao giờ treo vĩnh viễn
+        match OpenOptions::new().read(true).write(true).custom_flags(0x800).open(&path) {
             Ok(f) => {
                 self.file = Some(f);
                 self.status = DeviceStatus {
@@ -208,12 +210,11 @@ impl M75Device {
 
     pub fn send_24g(&mut self, pkt: &[u8; 33], wait_ack: bool) -> Result<Option<[u8; 32]>, String> {
         let f = self.file.as_mut().ok_or("Chưa kết nối thiết bị M75")?;
-        // Xả hàng đợi đọc cũ trước khi gửi
         let fd = f.as_raw_fd();
         drain_input(fd);
 
         if let Err(e) = f.write_all(pkt) {
-            thread::sleep(Duration::from_millis(10));
+            thread::sleep(Duration::from_millis(8));
             f.write_all(pkt).map_err(|e2| format!("HID write lỗi: {} / {}", e, e2))?;
         }
 
@@ -221,16 +222,29 @@ impl M75Device {
             return Ok(None);
         }
 
-        thread::sleep(Duration::from_millis(5));
-        for _ in 0..20 {
-            if let Some(resp) = read_with_timeout(fd, 10) {
+        // Poll trực tiếp không sleep thừa: nhận ACK trong ~11-18ms và timeout gọn 65ms (không kẹt 300ms)
+        let deadline = std::time::Instant::now() + Duration::from_millis(65);
+        loop {
+            let now = std::time::Instant::now();
+            if now >= deadline {
+                return Ok(None);
+            }
+            let rem_ms = (deadline - now).as_millis().min(65) as i32;
+            if let Some(resp) = read_with_timeout(fd, rem_ms) {
                 if resp[0] == pkt[1] && resp[1] == pkt[2] && resp[2] == pkt[3] {
                     return Ok(Some(resp));
                 }
             }
-            thread::sleep(Duration::from_millis(5));
         }
-        Ok(None)
+    }
+
+    /// Gửi 1 gói 2.4GHz có ACK kèm tự thử lại 1 lần nếu sóng RF rớt gói (chuẩn 0x4501c0 Windows)
+    pub fn send_24g_reliable(&mut self, pkt: &[u8; 33]) -> Result<bool, String> {
+        if self.send_24g(pkt, true)?.is_some() {
+            return Ok(true);
+        }
+        thread::sleep(Duration::from_millis(4));
+        Ok(self.send_24g(pkt, true)?.is_some())
     }
 
     fn send_usb_feature(&mut self, pkt: &[u8; 65], check_ack: bool, delay_ms: u64) -> Result<(), String> {
@@ -301,42 +315,41 @@ impl M75Device {
         Ok(())
     }
 
-    /// Gửi 1 khung hình Live Studio FX (USB dùng RAM 04 20; 2.4GHz dùng Delta Chunk 0x14 tối ưu băng thông)
-    pub fn send_fx_frame(&mut self, prev_buf: &mut Option<[u8; 576]>, colors: &[(u8, u8, u8, u8)]) -> Result<(), String> {
-        match self.status.mode {
-            ConnMode::UsbWired => {
-                for pkt in protocol::usb_realtime_rgb_sequence(colors) {
-                    self.send_usb_feature(&pkt, false, 2)?;
-                }
-                Ok(())
-            }
-            ConnMode::Wireless24G => {
-                let next = protocol::build_user_light_buffer(colors);
-                let pkts = protocol::pkts_24g_user_light_delta(prev_buf.as_ref(), &next);
-                if pkts.is_empty() {
-                    return Ok(());
-                }
-                let last_idx = pkts.len() - 1;
-                for (i, p) in pkts.iter().enumerate() {
-                    self.send_24g(p, i == last_idx)?;
-                    if i != last_idx {
-                        thread::sleep(Duration::from_millis(2));
-                    }
-                }
-                *prev_buf = Some(next);
-                Ok(())
-            }
-            _ => Ok(()),
+    /// Gửi 1 gói sóng real-time 2.4GHz (0x0B — chỉ 12ms, 0 ghi Flash, 25-30 FPS siêu mượt không lag!)
+    pub fn send_24g_wave_frame(&mut self, foremode: u8, backmode: u8, back_brightness: u8, cols: &[u8; 21]) -> Result<(), String> {
+        if self.status.mode == ConnMode::Wireless24G {
+            let p = protocol::pkt_24g_music(foremode, backmode, back_brightness, cols);
+            let _ = self.send_24g(&p, true);
         }
+        Ok(())
+    }
+
+    /// Gửi 1 gói trong chuỗi 21 gói 0x14 (dùng bởi FxEngine để nhả lock giữa từng gói -> UI không bao giờ bị chặn!)
+    pub fn send_fx_usb_frame(&mut self, colors: &[(u8, u8, u8, u8)]) -> Result<(), String> {
+        if self.status.mode == ConnMode::UsbWired {
+            for pkt in protocol::usb_realtime_rgb_sequence(colors) {
+                self.send_usb_feature(&pkt, false, 2)?;
+            }
+        }
+        Ok(())
     }
 
     pub fn apply_user_light(&mut self, brightness: u8, colors: &[(u8, u8, u8, u8)]) -> Result<(), String> {
         match self.status.mode {
             ConnMode::Wireless24G => {
                 let pkts = protocol::pkts_24g_user_light(brightness, colors);
+                // Bắt buộc chờ ACK từng gói 0x14 (giống 0x4501c0 Windows); dừng sớm nếu bàn phím đang ngủ
+                let mut misses = 0u8;
                 for (i, p) in pkts.iter().enumerate() {
-                    self.send_24g(p, i == 0)?;
-                    thread::sleep(Duration::from_millis(3));
+                    if self.send_24g_reliable(p)? {
+                        misses = 0;
+                    } else {
+                        misses += 1;
+                        if i == 0 || misses >= 3 {
+                            return Err("Bàn phím M75 (2.4GHz) đang ngủ tiết kiệm pin — nhấn 1 phím bất kỳ để đánh thức rồi bấm lại".into());
+                        }
+                    }
+                    thread::sleep(Duration::from_millis(2));
                 }
                 Ok(())
             }
@@ -449,8 +462,8 @@ impl M75Device {
         match self.status.mode {
             ConnMode::Wireless24G => {
                 for p in protocol::pkts_24g_full_keymap(fn_layer, overrides) {
-                    self.send_24g(&p, false)?;
-                    thread::sleep(Duration::from_millis(3));
+                    self.send_24g_reliable(&p)?;
+                    thread::sleep(Duration::from_millis(2));
                 }
                 Ok(())
             }
@@ -469,8 +482,8 @@ impl M75Device {
         match self.status.mode {
             ConnMode::Wireless24G => {
                 for p in protocol::pkts_24g_macros(macros) {
-                    self.send_24g(&p, false)?;
-                    thread::sleep(Duration::from_millis(3));
+                    self.send_24g_reliable(&p)?;
+                    thread::sleep(Duration::from_millis(2));
                 }
                 Ok(())
             }

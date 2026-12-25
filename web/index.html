@@ -132,14 +132,14 @@
           <div class="card-hdr">
             <h2 class="card-title">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-              Live Studio FX — 12 Hiệu ứng Hoạt Ảnh Sáng Tạo
+              Live Studio FX — 17 Hiệu ứng Hoạt Ảnh &amp; Sóng 30 FPS
             </h2>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <span class="pill" id="fxActiveTag">Đang tắt</span>
               <button class="btn btn-accent" id="btnToggleFx">Bật Live FX</button>
             </div>
           </div>
-          <p class="card-desc">Chạy trực tiếp trên cả 2.4GHz lẫn USB (tối ưu Delta-Chunk không nghẽn gõ phím). Nổi bật: <strong>Dòng tia tím ECG chạy vào Trái Tim Đỏ bừng sáng</strong>, Bắc Cực Quang, Mưa Ma Trận, Lửa Trại, Pháo Hoa...</p>
+          <p class="card-desc"><strong>Nhóm 30 FPS (không dây 2.4G siêu mượt):</strong> dùng gói real-time 12ms không ghi Flash. <strong>Nhóm Per-Key Art (Nhịp tim Tím → Trái Tim Đỏ, Bắc Cực Quang, Ma Trận...):</strong> gửi chuẩn ACK từng phím (2.4GHz chuyển từng pha rõ nét, USB có dây chạy 16 FPS).</p>
           <div class="fx-grid" id="fxGrid"></div>
           <div class="fx-controls-bar">
             <label class="fx-color-pick">
@@ -167,7 +167,7 @@
             </h2>
             <span class="pill" id="sideLightTag">Chảy dọc RGB</span>
           </div>
-          <p class="card-desc">Điều khiển trực tiếp 2 dải LED chạy dọc hai bên thân bàn phím XINMENG M75 (tính năng ẩn được mở khóa trực tiếp từ firmware).</p>
+          <p class="card-desc">Gửi lệnh HID Side Light chuẩn firmware (<code>05 01 00 20..29</code>) cho 2 dải LED hông. <em>Lưu ý:</em> Hãng XINMENG tắt <code>sidelight</code> trên một số lô firmware M75 — nếu dải đèn 2 bên không đổi qua phần mềm, hãy dùng phím tắt cứng trên bàn phím (thử <strong>Fn + Shift phải</strong> hoặc <strong>Fn + Backspace</strong> / <strong>Fn + Ins</strong>).</p>
           <div class="side-grid" id="sideLightGrid"></div>
         </div>
 
