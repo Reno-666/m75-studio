@@ -1,0 +1,10 @@
+# Quy tắc udev cho bàn phím cơ XINMENG M75 (USB có dây & 2.4GHz Wireless Dongle)
+# PHẢI đặt số < 73 (70-) để chạy TRƯỚC 73-seat-late.rules giúp TAG+="uaccess" có hiệu lực trên systemd.
+
+# XINMENG M75 - Chế độ USB có dây (VID: 0x0C45, PID: 0x8006)
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0c45", ATTRS{idProduct}=="8006", MODE="0666", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="0c45", ATTR{idProduct}=="8006", MODE="0666", TAG+="uaccess"
+
+# XINMENG M75 - Chế độ 2.4GHz Dongle (VID: 0x05AC, PID: 0x024F)
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="05ac", ATTRS{idProduct}=="024f", MODE="0666", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="05ac", ATTR{idProduct}=="024f", MODE="0666", TAG+="uaccess"

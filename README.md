@@ -16,7 +16,7 @@ curl -fsSL https://raw.githubusercontent.com/Reno-666/m75-studio/main/install.sh
 Lệnh trên sẽ tự động:
 1. Tải `M75-Studio-x86_64.AppImage` mới nhất từ GitHub Releases (tự fallback sang biên dịch từ mã nguồn nếu dùng kiến trúc khác).
 2. Cài lệnh `m75-studio` vào `~/.local/bin/` (tự động xử lý môi trường không có `libfuse2`) và tạo biểu tượng **M75 Studio** trong Menu ứng dụng.
-3. Cài đặt quy tắc `udev` (`/etc/udev/rules.d/99-xinmeng-m75.rules`) để nhận bàn phím M75 cả chế độ **USB có dây** và **2.4GHz Dongle** mà không cần chạy `sudo`.
+3. Cài đặt quy tắc `udev` (`/etc/udev/rules.d/70-xinmeng-m75.rules`) để nhận bàn phím M75 cả chế độ **USB có dây** và **2.4GHz Dongle** mà không cần chạy `sudo`.
 
 > **Gỡ cài đặt:** `curl -fsSL https://raw.githubusercontent.com/Reno-666/m75-studio/main/install.sh | bash -s -- --uninstall`
 

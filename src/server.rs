@@ -220,7 +220,7 @@ fn build_status_json(ctx: &AppContext) -> Json {
     m.insert("battery_guard_triggered".into(), Json::Bool(pt.battery_guard_triggered));
     m.insert("active_window".into(), Json::Str(pt.active_window));
     m.insert("lan_url".into(), Json::Str(format!("http://{}:{}", lan_ip, ctx.port)));
-    m.insert("version".into(), Json::Str("1.0.0".into()));
+    m.insert("version".into(), Json::Str("1.0.1".into()));
     Json::Obj(m)
 }
 

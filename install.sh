@@ -13,7 +13,8 @@ APPIMAGE_PATH="$INSTALL_DIR/M75-Studio-x86_64.AppImage"
 LAUNCHER_PATH="$BIN_DIR/m75-studio"
 DESKTOP_PATH="$APP_DIR/m75-studio.desktop"
 ICON_PATH="$ICON_DIR/m75-studio.svg"
-UDEV_DST="/etc/udev/rules.d/99-xinmeng-m75.rules"
+OLD_UDEV_DST="/etc/udev/rules.d/99-xinmeng-m75.rules"
+UDEV_DST="/etc/udev/rules.d/70-xinmeng-m75.rules"
 
 NO_UDEV=0
 FROM_SOURCE=0
@@ -47,8 +48,8 @@ warn()  { printf "${c_yellow}[!]${c_reset} %s\n" "$1"; }
 if [ "$UNINSTALL" -eq 1 ]; then
   info "Đang gỡ bỏ M75 Studio..."
   rm -rf "$INSTALL_DIR" "$LAUNCHER_PATH" "$DESKTOP_PATH" "$ICON_PATH"
-  if [ -f "$UDEV_DST" ] && command -v sudo >/dev/null 2>&1; then
-    warn "Để xóa udev rule, chạy: sudo rm -f $UDEV_DST && sudo udevadm control --reload-rules"
+  if [ -f "$UDEV_DST" ] || [ -f "$OLD_UDEV_DST" ]; then
+    warn "Để xóa udev rule, chạy: sudo rm -f $UDEV_DST $OLD_UDEV_DST && sudo udevadm control --reload-rules"
   fi
   command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APP_DIR" >/dev/null 2>&1 || true
   ok "Đã gỡ bỏ M75 Studio thành công."
@@ -162,23 +163,28 @@ EOF
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APP_DIR" >/dev/null 2>&1 || true
 ok "Đã tạo biểu tượng ứng dụng M75 Studio trong Menu hệ thống."
 
-# Cài đặt quy tắc udev để truy cập XINMENG M75 (USB & 2.4GHz) không cần sudo khi chạy app
+# Cài đặt quy tắc udev (70- chạy trước 73-seat-late.rules) để truy cập XINMENG M75 không cần sudo
 if [ "$NO_UDEV" -eq 0 ]; then
   UDEV_CONTENT='# XINMENG M75 USB Wired (0C45:8006) & 2.4GHz Dongle (05AC:024F)
-KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0c45", ATTRS{idProduct}=="8006", MODE="0660", TAG+="uaccess"
-SUBSYSTEM=="usb", ATTR{idVendor}=="0c45", ATTR{idProduct}=="8006", MODE="0660", TAG+="uaccess"
-KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="05ac", ATTRS{idProduct}=="024f", MODE="0660", TAG+="uaccess"
-SUBSYSTEM=="usb", ATTR{idVendor}=="05ac", ATTR{idProduct}=="024f", MODE="0660", TAG+="uaccess"'
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0c45", ATTRS{idProduct}=="8006", MODE="0666", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="0c45", ATTR{idProduct}=="8006", MODE="0666", TAG+="uaccess"
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="05ac", ATTRS{idProduct}=="024f", MODE="0666", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="05ac", ATTR{idProduct}=="024f", MODE="0666", TAG+="uaccess"'
 
   info "Đang cài quyền udev cho XINMENG M75 (cần mật khẩu sudo 1 lần duy nhất)..."
   if [ "$(id -u)" -eq 0 ]; then
+    rm -f "$OLD_UDEV_DST"
     printf "%s\n" "$UDEV_CONTENT" > "$UDEV_DST"
-    udevadm control --reload-rules && udevadm trigger --subsystem-match=hidraw --subsystem-match=usb
+    chmod 644 "$UDEV_DST"
+    udevadm control --reload-rules && udevadm trigger --action=change --subsystem-match=hidraw --subsystem-match=usb && udevadm settle || true
     ok "Đã cài đặt udev rules thành công!"
   elif command -v sudo >/dev/null 2>&1 && [ -r /dev/tty ]; then
-    if printf "%s\n" "$UDEV_CONTENT" | sudo tee "$UDEV_DST" >/dev/null </dev/tty \
+    if sudo rm -f "$OLD_UDEV_DST" </dev/tty \
+      && printf "%s\n" "$UDEV_CONTENT" | sudo tee "$UDEV_DST" >/dev/null </dev/tty \
+      && sudo chmod 644 "$UDEV_DST" </dev/tty \
       && sudo udevadm control --reload-rules </dev/tty \
-      && sudo udevadm trigger --subsystem-match=hidraw --subsystem-match=usb </dev/tty; then
+      && sudo udevadm trigger --action=change --subsystem-match=hidraw --subsystem-match=usb </dev/tty; then
+      sudo udevadm settle </dev/tty || true
       ok "Đã cài đặt udev rules thành công! Bàn phím M75 đã sẵn sàng."
     else
       warn "Bỏ qua bước cài udev rules. Bạn có thể cài lại sau bằng lệnh:"

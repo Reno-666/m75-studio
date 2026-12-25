@@ -183,7 +183,7 @@ impl M75Device {
                     permission_denied: denied,
                     bt_hint: false,
                     last_error: if denied {
-                        "Thiếu quyền truy cập /dev/hidraw (cần cài udev rule 99-xinmeng-m75.rules)".into()
+                        "Thiếu quyền truy cập /dev/hidraw (cần cài udev rule 70-xinmeng-m75.rules)".into()
                     } else {
                         format!("Không mở được thiết bị: {}", e)
                     },

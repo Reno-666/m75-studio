@@ -27,7 +27,7 @@ cp "$ROOT_DIR/packaging/m75-studio.desktop" "$APPDIR/m75-studio.desktop"
 cp "$ROOT_DIR/packaging/m75-studio.desktop" "$APPDIR/usr/share/applications/m75-studio.desktop"
 cp "$ROOT_DIR/web/icon.svg" "$APPDIR/m75-studio.svg"
 cp "$ROOT_DIR/web/icon.svg" "$APPDIR/usr/share/icons/hicolor/scalable/apps/m75-studio.svg"
-cp "$ROOT_DIR/packaging/99-xinmeng-m75.rules" "$APPDIR/usr/share/m75-studio/"
+cp "$ROOT_DIR/packaging/70-xinmeng-m75.rules" "$APPDIR/usr/share/m75-studio/"
 cp "$ROOT_DIR/packaging/install-udev.sh" "$APPDIR/usr/share/m75-studio/"
 chmod +x "$APPDIR/usr/share/m75-studio/install-udev.sh"
 
