@@ -16,9 +16,9 @@ use crate::keymap_data::M75_KEYS;
 #[derive(Clone, Debug)]
 pub struct MusicConfig {
     pub enabled: bool,
-    pub foremode: u8,        // 0=GYR, 1=Rainbow, 2=RevRainbow, 3=Gradient, 4=Spectrum, 5..12=Mono
-    pub backmode: u8,        // 0..10 (10 = Off)
-    pub back_brightness: u8, // 0..5
+    pub foremode: u8,        // 1=GYR, 2=Rainbow, 3=RevRainbow, 4=Gradient, 5=Spectrum, 6=White, 7=Red, 8=Orange, 9=Yellow, 10=Blue, 11=Green
+    pub backmode: u8,        // 0=Off, 1..4=Multi, 6..11=Mono
+    pub back_brightness: u8, // 0..100 (chuẩn slider Windows 0x433c3a)
     pub amplitude: f32,      // 0.3..3.0 (độ nhạy)
     pub agc: bool,           // Tự cân bằng âm lượng
     pub source: String,      // "monitor" hoặc "mic"
@@ -28,9 +28,9 @@ impl Default for MusicConfig {
     fn default() -> Self {
         Self {
             enabled: false,
-            foremode: 1,
-            backmode: 10,
-            back_brightness: 2,
+            foremode: 2,
+            backmode: 0,
+            back_brightness: 80,
             amplitude: 1.35,
             agc: true,
             source: "monitor".into(),
@@ -159,8 +159,12 @@ impl MusicEngine {
                         smooth[i] = smooth[i] * 0.78 + target * 0.22;
                     }
                     ui_bands[i] = (smooth[i] * 100.0).round() as u8;
-                    cols21[i] = (smooth[i] * 6.0).round().clamp(0.0, 6.0) as u8;
                     if i < 4 { bass_sum += smooth[i]; }
+                }
+                // Nén 19 băng tần FFT khớp đúng 15 cột vật lý (0..14) của bàn phím M75 75%
+                for c_idx in 0..15 {
+                    let b_idx = (c_idx * 18) / 14;
+                    cols21[c_idx] = (smooth[b_idx] * 6.0).round().clamp(0.0, 6.0) as u8;
                 }
                 let beat = bass_sum > 2.3;
                 let peak = *ui_bands.iter().max().unwrap_or(&0);
@@ -282,7 +286,7 @@ pub fn compute_19_bands(samples: &[f32; 512]) -> [f32; 19] {
     bands
 }
 
-/// Dựng bảng màu Per-Key cho USB Wired từ 21 cột nhạc (6 hàng x 15 cột phím M75)
+/// Dựng bảng màu Per-Key cho USB Wired từ 15 cột nhạc (6 hàng x 15 cột phím M75)
 pub fn render_usb_music_frame(
     cols: &[u8; 21],
     foremode: u8,
@@ -290,16 +294,18 @@ pub fn render_usb_music_frame(
     back_bright: u8,
     beat: bool,
 ) -> Vec<(u8, u8, u8, u8)> {
-    let bg_scale = (back_bright.min(5) as f32) / 5.0 * 0.25;
+    let bg_scale = (back_bright.min(100) as f32) / 100.0 * 0.32;
     let bg = match backmode {
-        0 => (255, 255, 255),
-        1 => (255, 40, 40),
-        2 => (255, 140, 0),
-        3 => (255, 230, 0),
-        4 => (0, 230, 110),
-        5 => (0, 220, 255),
-        6 => (40, 90, 255),
-        7 => (150, 50, 255),
+        0 => (0, 0, 0),
+        6 => (255, 255, 255),
+        7 => (255, 35, 50),
+        8 => (255, 130, 15),
+        9 => (255, 225, 20),
+        10 => (35, 110, 255),
+        11 => (16, 235, 115),
+        1 => (20, 220, 100),
+        2 | 3 => (140, 60, 255),
+        4 => (6, 210, 240),
         _ => (0, 0, 0),
     };
     let bg_rgb = (
@@ -311,7 +317,7 @@ pub fn render_usb_music_frame(
     M75_KEYS
         .iter()
         .map(|k| {
-            let col_idx = (k.col as usize).min(18);
+            let col_idx = (k.col as usize).min(14);
             let h = cols[col_idx]; // 0..6
             let row_from_bottom = 5u8.saturating_sub(k.row); // 0 ở đáy, 5 ở đỉnh
             if h > row_from_bottom {
@@ -326,23 +332,22 @@ pub fn render_usb_music_frame(
 
 fn band_color(foremode: u8, col: usize, height: u8, beat: bool) -> (u8, u8, u8) {
     match foremode {
-        0 => match height {
+        1 => match height {
             0..=1 => (16, 235, 110),
             2..=3 => (250, 215, 20),
             _ => (255, 40, 60),
         },
-        1 => hsv_to_rgb((col as f32 * 24.0) % 360.0, 1.0, 1.0),
-        2 => hsv_to_rgb(((18 - col) as f32 * 24.0) % 360.0, 1.0, 1.0),
-        3 => hsv_to_rgb((270.0 + height as f32 * 18.0) % 360.0, 0.9, 1.0),
-        4 => hsv_to_rgb(((col as f32 * 16.0) + if beat { 40.0 } else { 0.0 }) % 360.0, 1.0, 1.0),
-        5 => (255, 255, 255),
-        6 => (244, 63, 94),
-        7 => (255, 130, 20),
-        8 => (250, 220, 20),
-        9 => (16, 235, 130),
-        10 => (6, 214, 240),
-        11 => (60, 120, 255),
-        _ => (150, 60, 255),
+        2 => hsv_to_rgb((col as f32 * 24.0) % 360.0, 1.0, 1.0),
+        3 => hsv_to_rgb(((14 - col.min(14)) as f32 * 24.0) % 360.0, 1.0, 1.0),
+        4 => hsv_to_rgb((270.0 + height as f32 * 18.0) % 360.0, 0.92, 1.0),
+        5 => hsv_to_rgb(((col as f32 * 20.0) + if beat { 45.0 } else { 0.0 }) % 360.0, 1.0, 1.0),
+        6 => (255, 255, 255),
+        7 => (255, 24, 48),
+        8 => (255, 130, 20),
+        9 => (255, 225, 20),
+        10 => (35, 130, 255),
+        11 => (16, 235, 125),
+        _ => hsv_to_rgb((col as f32 * 24.0) % 360.0, 1.0, 1.0),
     }
 }
 

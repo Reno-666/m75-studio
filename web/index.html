@@ -117,8 +117,6 @@
         </div>
         <div class="kb-wrap" id="kbWrap">
           <div class="kb-chassis" id="kbChassis">
-            <div class="kb-side-led kb-side-left" id="sideLedLeft" title="Dải LED viền trái M75" aria-hidden="true"></div>
-            <div class="kb-side-led kb-side-right" id="sideLedRight" title="Dải LED viền phải M75" aria-hidden="true"></div>
             <div class="kb-plate"></div>
             <div class="kb-knob" title="Núm xoay đa năng XINMENG M75" aria-hidden="true"></div>
           </div>
@@ -139,7 +137,7 @@
               <button class="btn btn-accent" id="btnToggleFx">Bật Live FX</button>
             </div>
           </div>
-          <p class="card-desc"><strong>Nhóm 30 FPS (không dây 2.4G siêu mượt):</strong> dùng gói real-time 12ms không ghi Flash. <strong>Nhóm Per-Key Art (Nhịp tim Tím → Trái Tim Đỏ, Bắc Cực Quang, Ma Trận...):</strong> gửi chuẩn ACK từng phím (2.4GHz chuyển từng pha rõ nét, USB có dây chạy 16 FPS).</p>
+          <p class="card-desc"><strong>Nhóm 30 FPS (không dây 2.4G siêu mượt):</strong> dùng gói real-time <code>0x0B</code> 15 cột không ghi Flash. <strong>Nhóm Per-Key Art (Nhịp tim Tím → Trái Tim Đỏ, Bắc Cực Quang, Ma Trận...):</strong> gửi đủ 22 gói chuẩn ACK từng phím (2.4GHz chuyển từng pha rõ nét, USB có dây chạy 16 FPS).</p>
           <div class="fx-grid" id="fxGrid"></div>
           <div class="fx-controls-bar">
             <label class="fx-color-pick">
@@ -156,19 +154,6 @@
             </div>
             <button class="btn" id="btnSaveStaticHeart" title="Lưu cứng hình Nhịp tim Tím + Trái tim Đỏ lên bộ nhớ M75 (giữ đèn cả khi tắt app)">Lưu cứng Trái tim lên phím</button>
           </div>
-        </div>
-
-        <!-- LED VIỀN 2 BÊN (SIDE LIGHT BAR — MỞ KHÓA TỪ FIRMWARE) -->
-        <div class="card">
-          <div class="card-hdr">
-            <h2 class="card-title">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="3" height="16" rx="1.5"/><rect x="18" y="4" width="3" height="16" rx="1.5"/><rect x="8" y="6" width="8" height="12" rx="2"/></svg>
-              LED Viền Chạy Dọc 2 Bên Hông (Side Light Bar)
-            </h2>
-            <span class="pill" id="sideLightTag">Chảy dọc RGB</span>
-          </div>
-          <p class="card-desc">Gửi lệnh HID Side Light chuẩn firmware (<code>05 01 00 20..29</code>) cho 2 dải LED hông. <em>Lưu ý:</em> Hãng XINMENG tắt <code>sidelight</code> trên một số lô firmware M75 — nếu dải đèn 2 bên không đổi qua phần mềm, hãy dùng phím tắt cứng trên bàn phím (thử <strong>Fn + Shift phải</strong> hoặc <strong>Fn + Backspace</strong> / <strong>Fn + Ins</strong>).</p>
-          <div class="side-grid" id="sideLightGrid"></div>
         </div>
 
         <div class="grid-2">
@@ -242,6 +227,7 @@
               <button class="btn btn-primary" id="btnApplyLight" style="flex:1;">Áp dụng lên bàn phím</button>
               <button class="btn" id="btnLedOff">Tắt đèn</button>
             </div>
+            <p class="card-desc" style="font-size:12px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.12);"><strong>LED viền 2 bên hông M75:</strong> Firmware gốc XINMENG khóa chỉnh qua phần mềm (<code>sidelight=0</code>). Bạn hãy đổi màu/tắt 2 dải đèn hông trực tiếp bằng phím tắt cứng trên bàn phím (thử <strong>Fn + Shift phải</strong>, <strong>Fn + Backspace</strong> hoặc <strong>Fn + Del</strong>).</p>
           </div>
         </div>
 
@@ -304,32 +290,32 @@
             <div class="ctrl-row">
               <label class="ctrl-label" for="selMusicFore"><span>Hiệu ứng cột sóng (Foreground)</span></label>
               <select class="select-box" id="selMusicFore">
-                <option value="1">Cầu vồng (Rainbow)</option>
-                <option value="2">Cầu vồng ngược (Reverse Rainbow)</option>
-                <option value="0">Xanh / Vàng / Đỏ (EQ Cổ điển)</option>
-                <option value="3">Chuyển sắc Neon (Gradient)</option>
-                <option value="4">Phổ Spectrum Pulse</option>
-                <option value="5">Trắng tinh khiết</option>
-                <option value="6">Đỏ Laser</option>
-                <option value="7">Cam rực rỡ</option>
-                <option value="8">Vàng Gold</option>
-                <option value="9">Xanh Emerald</option>
-                <option value="10">Xanh Cyan</option>
-                <option value="11">Xanh Dương</option>
-                <option value="12">Tím Cyber</option>
+                <option value="2" selected>Cầu vồng (Rainbow)</option>
+                <option value="3">Cầu vồng ngược (Reverse Rainbow)</option>
+                <option value="1">Xanh / Vàng / Đỏ (EQ Cổ điển)</option>
+                <option value="4">Chuyển sắc Neon (Gradient)</option>
+                <option value="5">Phổ Spectrum Cycle</option>
+                <option value="6">Trắng tinh khiết</option>
+                <option value="7">Đỏ Laser</option>
+                <option value="8">Cam rực rỡ</option>
+                <option value="9">Vàng Gold</option>
+                <option value="10">Xanh Dương</option>
+                <option value="11">Xanh Lá Emerald</option>
               </select>
             </div>
 
             <div class="ctrl-row">
               <label class="ctrl-label" for="selMusicBack"><span>Màu nền khi im lặng (Background)</span></label>
               <select class="select-box" id="selMusicBack">
-                <option value="10" selected>Tắt nền (Off — Tương phản cao nhất)</option>
-                <option value="7">Tím đậm</option>
-                <option value="5">Xanh Cyan</option>
-                <option value="6">Xanh Dương</option>
-                <option value="1">Đỏ</option>
-                <option value="4">Xanh Lá</option>
-                <option value="0">Trắng</option>
+                <option value="0" selected>Tắt nền (Off — Tương phản cao nhất)</option>
+                <option value="10">Xanh Dương</option>
+                <option value="7">Đỏ</option>
+                <option value="11">Xanh Lá</option>
+                <option value="8">Cam</option>
+                <option value="9">Vàng Gold</option>
+                <option value="6">Trắng</option>
+                <option value="2">Cầu vồng (Rainbow)</option>
+                <option value="4">Chuyển sắc (Gradient)</option>
               </select>
             </div>
 
@@ -339,8 +325,8 @@
             </div>
 
             <div class="ctrl-row">
-              <label class="ctrl-label" for="rngMusicBgBright"><span>Độ sáng nền (Background Brightness)</span><span class="ctrl-val" id="valMusicBgBright">2 / 5</span></label>
-              <input type="range" id="rngMusicBgBright" min="0" max="5" step="1" value="2" />
+              <label class="ctrl-label" for="rngMusicBgBright"><span>Độ sáng chế độ nhạc (0–100%)</span><span class="ctrl-val" id="valMusicBgBright">80%</span></label>
+              <input type="range" id="rngMusicBgBright" min="0" max="100" step="5" value="80" />
             </div>
           </div>
 

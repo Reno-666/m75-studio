@@ -33,7 +33,6 @@ pub struct AppContext {
     pub port: u16,
     pub state_path: PathBuf,
     pub saved_state: Mutex<String>,
-    pub side_light_mode: Mutex<u8>,
 }
 
 impl AppContext {
@@ -58,7 +57,6 @@ impl AppContext {
             port,
             state_path,
             saved_state: Mutex::new(saved),
-            side_light_mode: Mutex::new(0x20),
         }
     }
 
@@ -196,7 +194,6 @@ fn handle_client(mut stream: TcpStream, ctx: Arc<AppContext>) {
             write_json(&mut stream, "200 OK", &status_json);
         }
         ("POST", "/api/light") => handle_light(&mut stream, &ctx, &body_str),
-        ("POST", "/api/side-light") => handle_side_light(&mut stream, &ctx, &body_str),
         ("POST", "/api/fx") => handle_fx(&mut stream, &ctx, &body_str),
         ("POST", "/api/user-light") => handle_user_light(&mut stream, &ctx, &body_str),
         ("POST", "/api/music") => handle_music(&mut stream, &ctx, &body_str),
@@ -225,7 +222,6 @@ fn build_status_json(ctx: &AppContext) -> Json {
     let fc = ctx.fx.config.lock().unwrap().clone();
     let pc = ctx.pro.config.lock().unwrap().clone();
     let pt = ctx.pro.telemetry.lock().unwrap().clone();
-    let side_mode = *ctx.side_light_mode.lock().unwrap();
     let lan_ip = get_lan_ip();
 
     let mut m = BTreeMap::new();
@@ -242,7 +238,6 @@ fn build_status_json(ctx: &AppContext) -> Json {
     m.insert("music_enabled".into(), Json::Bool(mc.enabled));
     m.insert("fx_enabled".into(), Json::Bool(fc.enabled));
     m.insert("fx_effect".into(), Json::Str(fc.effect));
-    m.insert("side_light_mode".into(), Json::Num(side_mode as f64));
     m.insert("ambilight_enabled".into(), Json::Bool(pc.ambilight_enabled));
     m.insert("wpm_glow_enabled".into(), Json::Bool(pc.wpm_glow_enabled));
     m.insert("auto_profile_enabled".into(), Json::Bool(pc.auto_profile_enabled));
@@ -250,7 +245,7 @@ fn build_status_json(ctx: &AppContext) -> Json {
     m.insert("battery_guard_triggered".into(), Json::Bool(pt.battery_guard_triggered));
     m.insert("active_window".into(), Json::Str(pt.active_window));
     m.insert("lan_url".into(), Json::Str(format!("http://{}:{}", lan_ip, ctx.port)));
-    m.insert("version".into(), Json::Str("1.1.1".into()));
+    m.insert("version".into(), Json::Str("1.1.2".into()));
     Json::Obj(m)
 }
 
@@ -279,19 +274,6 @@ fn handle_light(stream: &mut TcpStream, ctx: &AppContext, body: &str) {
     };
     match ctx.device.lock().unwrap().apply_light(cfg) {
         Ok(()) => write_ok(stream, "Đã áp dụng hiệu ứng LED"),
-        Err(e) => write_err(stream, &e),
-    }
-}
-
-fn handle_side_light(stream: &mut TcpStream, ctx: &AppContext, body: &str) {
-    let j = match json_mini::parse(body) {
-        Ok(v) => v,
-        Err(e) => return write_err(stream, &e),
-    };
-    let mode = j.get("mode").and_then(Json::as_u8).unwrap_or(0x20).clamp(0x20, 0x29);
-    *ctx.side_light_mode.lock().unwrap() = mode;
-    match ctx.device.lock().unwrap().apply_side_light(mode) {
-        Ok(()) => write_ok(stream, "Đã cập nhật LED viền 2 bên"),
         Err(e) => write_err(stream, &e),
     }
 }
@@ -390,9 +372,9 @@ fn handle_music(stream: &mut TcpStream, ctx: &AppContext, body: &str) {
             ctx.pro.config.lock().unwrap().ambilight_enabled = false;
         }
     }
-    if let Some(v) = j.get("foremode").and_then(Json::as_u8) { mc.foremode = v; }
-    if let Some(v) = j.get("backmode").and_then(Json::as_u8) { mc.backmode = v; }
-    if let Some(v) = j.get("back_brightness").and_then(Json::as_u8) { mc.back_brightness = v; }
+    if let Some(v) = j.get("foremode").and_then(Json::as_u8) { mc.foremode = v.clamp(1, 11); }
+    if let Some(v) = j.get("backmode").and_then(Json::as_u8) { mc.backmode = if v == 5 { 0 } else { v.min(11) }; }
+    if let Some(v) = j.get("back_brightness").and_then(Json::as_u8) { mc.back_brightness = v.min(100); }
     if let Some(v) = j.get("amplitude").and_then(Json::as_f64) { mc.amplitude = (v as f32).clamp(0.3, 4.0); }
     if let Some(v) = j.get("agc").and_then(Json::as_bool) { mc.agc = v; }
     if let Some(v) = j.get("source").and_then(Json::as_str) { mc.source = v.into(); }

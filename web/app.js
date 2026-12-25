@@ -111,26 +111,13 @@ const LIGHT_MODES = [
 
 const QUICK_SWATCHES = ['#7C3AED','#F43F5E','#06B6D4','#10B981','#F59E0B','#3B82F6','#EC4899','#FFFFFF','#FF4500','#A3E635'];
 
-const SIDE_LIGHT_MODES = [
-  { id: 0x20, name: 'Chảy dọc RGB', swatch: 'linear-gradient(135deg,#7C3AED,#06B6D4,#F43F5E)', color: null },
-  { id: 0x28, name: 'Chuyển sắc Neon', swatch: 'linear-gradient(135deg,#EC4899,#FACC15,#22D3EE)', color: null },
-  { id: 0x21, name: 'Đỏ rực', swatch: '#FF1744', color: '#FF1744' },
-  { id: 0x22, name: 'Vàng Gold', swatch: '#FFD600', color: '#FFD600' },
-  { id: 0x23, name: 'Xanh lá', swatch: '#00E676', color: '#00E676' },
-  { id: 0x24, name: 'Xanh băng', swatch: '#00E5FF', color: '#00E5FF' },
-  { id: 0x25, name: 'Xanh dương', swatch: '#2979FF', color: '#2979FF' },
-  { id: 0x26, name: 'Hồng tím', swatch: '#FF2EDB', color: '#FF2EDB' },
-  { id: 0x27, name: 'Trắng sáng', swatch: '#FFFFFF', color: '#FFFFFF' },
-  { id: 0x29, name: 'Tắt LED 2 bên', swatch: '#1E293B', color: 'off' },
-];
-
 const LIVE_FX_LIST = [
-  { id: 'heartbeat',          name: 'Nhịp tim Tím → Trái Tim Đỏ', sub: 'Tia tím ECG chạy vào Trái Tim Đỏ 21 phím bừng sáng đập 2 nhịp', grad: 'linear-gradient(90deg,#C026D3,#E600FF 45%,#FF0018 55%,#FF4D6D)', badge: 'HOT' },
-  { id: 'wave_heartbeat_fast',name: 'Xung Nhịp Tim 30 FPS',        sub: 'Tia tím chạy -> bùng đỏ 30 FPS siêu mượt trên 2.4GHz (0 lag)',   grad: 'linear-gradient(90deg,#A855F7,#E600FF,#FF1744)', badge: '30FPS' },
-  { id: 'wave_rainbow',       name: 'Sóng Cầu Vồng 30 FPS',        sub: 'Sóng cầu vồng cuộn 21 cột 30 FPS trên 2.4GHz (0 ghi Flash)',     grad: 'linear-gradient(90deg,#FF0055,#FFCC00,#00FF99,#00CCFF)', badge: '30FPS' },
-  { id: 'wave_cyber',         name: 'Sóng Cyber Tím 30 FPS',       sub: 'Sóng đôi Tím-Cyan cực mượt 30 FPS trên 2.4GHz không dây',        grad: 'linear-gradient(90deg,#7C3AED,#E600FF,#06B6D4)', badge: '30FPS' },
-  { id: 'wave_laser',         name: 'Laser Quét Ngang 30 FPS',     sub: 'Tia laser đỏ quét qua lại trên nền tím 30 FPS cực êm',           grad: 'linear-gradient(90deg,#3B0764,#FF0033,#3B0764)', badge: '30FPS' },
-  { id: 'wave_ocean',         name: 'Sóng Đại Dương 30 FPS',       sub: 'Sóng tròn xanh băng lan tỏa từ tâm ở 30 FPS trên 2.4GHz',        grad: 'linear-gradient(90deg,#1D4ED8,#06B6D4,#BAE6FD)', badge: '30FPS' },
+  { id: 'heartbeat',          name: 'Nhịp tim Tím → Trái Tim Đỏ', sub: 'Tia tím ECG 11 phím chạy vào Trái Tim Đỏ 20 phím đập 2 nhịp', grad: 'linear-gradient(90deg,#C026D3,#E600FF 45%,#FF0018 55%,#FF4D6D)', badge: 'HOT' },
+  { id: 'wave_heartbeat_fast',name: 'Xung Nhịp Tim 30 FPS',        sub: 'Tia xung chạy 0..7 → vòm tim đỏ 7..13 đập 30 FPS (0 ghi Flash)',grad: 'linear-gradient(90deg,#A855F7,#E600FF,#FF1744)', badge: '30FPS' },
+  { id: 'wave_rainbow',       name: 'Sóng Cầu Vồng 30 FPS',        sub: 'Sóng cầu vồng cuộn 15 cột 30 FPS trên 2.4GHz (0 ghi Flash)',     grad: 'linear-gradient(90deg,#FF0055,#FFCC00,#00FF99,#00CCFF)', badge: '30FPS' },
+  { id: 'wave_cyber',         name: 'Sóng Neon Gradient 30 FPS',   sub: 'Sóng đôi chuyển sắc Neon trên nền xanh 30 FPS cực mượt',         grad: 'linear-gradient(90deg,#7C3AED,#E600FF,#06B6D4)', badge: '30FPS' },
+  { id: 'wave_laser',         name: 'Laser Đỏ Quét Ngang 30 FPS',  sub: 'Tia laser đỏ quét qua lại trên 15 cột 30 FPS siêu êm',           grad: 'linear-gradient(90deg,#1D4ED8,#FF0033,#1D4ED8)', badge: '30FPS' },
+  { id: 'wave_ocean',         name: 'Sóng Đại Dương 30 FPS',       sub: 'Sóng xanh đại dương lan tỏa từ tâm bàn phím ở 30 FPS',           grad: 'linear-gradient(90deg,#1D4ED8,#06B6D4,#BAE6FD)', badge: '30FPS' },
   { id: 'aurora',             name: 'Bắc Cực Quang',               sub: 'Dải sáng ngọc lục bảo & tím bồng bềnh Per-Key 24-bit',           grad: 'linear-gradient(90deg,#10B981,#06B6D4,#A855F7)' },
   { id: 'matrix',             name: 'Mưa Ma Trận',                 sub: 'Giọt xanh mã nguồn rơi từng cột với đầu trắng chói',             grad: 'linear-gradient(90deg,#052E16,#22C55E,#BBF7D0)' },
   { id: 'fire',               name: 'Lửa Trại Rực Cháy',           sub: 'Ngọn lửa đỏ-cam-vàng bập bùng từ hàng dưới bốc lên',             grad: 'linear-gradient(90deg,#DC2626,#F97316,#FDE047)' },
@@ -144,8 +131,11 @@ const LIVE_FX_LIST = [
   { id: 'prism_wave',         name: 'Cầu Vồng Lăng Kính 3D',       sub: 'Dải quang phổ 24-bit cuộn chéo độ chói tối đa',                  grad: 'linear-gradient(90deg,#FF0055,#FFCC00,#00FF99,#00CCFF,#AA00FF)' },
 ];
 
-const ECG_KEYS_SET = new Set([55, 56, 74, 92, 75, 57, 41, 24, 42, 59, 60]);
-const HEART_KEYS_SET = new Set([26, 27, 29, 30, 43, 44, 45, 46, 47, 48, 61, 62, 63, 64, 65, 66, 79, 80, 81, 82, 96]);
+// Tọa độ chính xác 100% khớp ảnh mẫu trên layout M75:
+// ECG 11 phím (Caps, A, Z, Alt, X, D, R, 5, T, G, H) + Trái Tim Đỏ 20 phím (8,9,-,=, U..], J..', M../, Fn)
+const ECG_ORDER = [55, 56, 74, 93, 75, 58, 41, 24, 42, 60, 61];
+const ECG_KEYS_SET = new Set(ECG_ORDER);
+const HEART_KEYS_SET = new Set([27, 28, 30, 31, 44, 45, 46, 47, 48, 49, 62, 63, 64, 65, 66, 80, 81, 82, 83, 96]);
 
 const PRO_PRESETS = [
   { id:'ecg_heart', name:'Nhịp tim Tím-Đỏ', sub:'Đường ECG tím + Trái tim đỏ', grad:'linear-gradient(90deg,#E600FF,#FF0018)', fn:(k) => HEART_KEYS_SET.has(k.idx) ? [255,0,20] : ECG_KEYS_SET.has(k.idx) ? [230,0,255] : [0,0,0] },
@@ -180,11 +170,10 @@ const state = {
   tab: 'lighting',
   stageView: 'live',
   light: { mode: 11, r: 124, g: 58, b: 237, colorful: true, brightness: 5, speed: 3, direction: 0, boost: true },
-  sideLight: 0x20,
   fx: { enabled: false, effect: 'heartbeat', speed: 3, brightness: 5, primary: [230, 0, 255], secondary: [255, 0, 20], boost: true },
   fxLiveKeys: {},
   perKey: {}, // light_index -> [r,g,b]
-  music: { enabled: false, foremode: 1, backmode: 10, back_brightness: 2, amplitude: 1.35, agc: true, source: 'monitor' },
+  music: { enabled: false, foremode: 2, backmode: 0, back_brightness: 80, amplitude: 1.35, agc: true, source: 'monitor' },
   musicBands: new Array(19).fill(0),
   musicBeat: false,
   ambilightAvg: [124, 58, 237],
@@ -380,10 +369,8 @@ function applyKeyLed(idx, r, g, b, op = 0.72) {
 }
 
 // ==================== 5. VÒNG LẶP LED 3D SIÊU NHẸ (THROTTLE 12 FPS + DIRTY CACHE) ====================
-const ECG_ORDER = [55, 56, 74, 92, 75, 57, 41, 24, 42, 59, 60];
 let animT = 0;
 let lastFrameTs = 0;
-let lastSideSig = '';
 
 function ledTick(ts) {
   requestAnimationFrame(ledTick);
@@ -470,7 +457,6 @@ function ledTick(ts) {
       applyKeyLed(k.idx, rgb[0], rgb[1], rgb[2], op);
     });
   }
-  updateSideLedPreview(animT);
 }
 
 function renderJsFxPreview(t) {
@@ -567,37 +553,16 @@ function renderJsFxPreview(t) {
   }
 }
 
-function updateSideLedPreview(t) {
-  const l = document.getElementById('sideLedLeft');
-  const r = document.getElementById('sideLedRight');
-  if (!l || !r) return;
-  const sm = SIDE_LIGHT_MODES.find(x => x.id === state.sideLight) || SIDE_LIGHT_MODES[0];
-  let bg = '#1E293B', op = '0.2';
-  if (sm.color === 'off') {
-    bg = '#1E293B'; op = '0.15';
-  } else if (sm.id === 0x20 || sm.id === 0x28) {
-    const h = Math.floor((t * 60) % 360 / 12) * 12;
-    bg = `hsl(${h},100%,60%)`; op = '1';
-  } else {
-    bg = sm.color; op = '1';
-  }
-  const sig = bg + '|' + op;
-  if (lastSideSig === sig) return;
-  lastSideSig = sig;
-  l.style.background = bg; r.style.background = bg;
-  l.style.opacity = op; r.style.opacity = op;
-}
-
 // ==================== 6. DỰNG CÁC CONTROL UI ====================
 function buildControls() {
-  // 12 Live Studio FX Effects
+  // 17 Live Studio FX Effects
   const fxg = document.getElementById('fxGrid');
   LIVE_FX_LIST.forEach(fx => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'fx-chip' + (state.fx.enabled && state.fx.effect === fx.id ? ' active' : '');
     b.dataset.fx = fx.id;
-    b.innerHTML = `<div class="fx-bar" style="background:${fx.grad}"></div><div class="fx-name">${fx.name}</div><div class="fx-sub">${fx.sub}</div>${fx.badge ? `<span class="fx-badge">${fx.badge}</span>` : ''}`;
+    b.innerHTML = `<div class="fx-bar" style="background:${fx.grad}"></div><div class="fx-head"><div class="fx-name">${fx.name}</div>${fx.badge ? `<span class="fx-badge">${fx.badge}</span>` : ''}</div><div class="fx-sub">${fx.sub}</div>`;
     b.addEventListener('click', () => {
       state.fx.effect = fx.id;
       state.fx.enabled = true;
@@ -613,22 +578,6 @@ function buildControls() {
       sendFx();
     });
     fxg.appendChild(b);
-  });
-
-  // 10 Side Light Bar Modes (LED chạy dọc 2 bên)
-  const slg = document.getElementById('sideLightGrid');
-  SIDE_LIGHT_MODES.forEach(sm => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'side-chip' + (state.sideLight === sm.id ? ' active' : '');
-    b.dataset.side = sm.id;
-    b.innerHTML = `<span class="side-dot" style="background:${sm.swatch}"></span><span>${sm.name}</span>`;
-    b.addEventListener('click', () => {
-      state.sideLight = sm.id;
-      syncSideLightUI();
-      apiPost('/api/side-light', { mode: sm.id });
-    });
-    slg.appendChild(b);
   });
 
   // 20 Lighting Modes
@@ -723,7 +672,6 @@ function syncLightUI() {
     el.classList.toggle('active', Number(el.dataset.dir) === state.light.direction);
   });
   syncFxUI();
-  syncSideLightUI();
 }
 
 function syncFxUI() {
@@ -740,14 +688,6 @@ function syncFxUI() {
   document.getElementById('fxSecondaryColor').value = rgbToHex(state.fx.secondary[0], state.fx.secondary[1], state.fx.secondary[2]);
   document.getElementById('rngFxSpeed').value = state.fx.speed;
   document.getElementById('valFxSpeed').textContent = `${state.fx.speed} / 5`;
-}
-
-function syncSideLightUI() {
-  document.querySelectorAll('#sideLightGrid .side-chip').forEach(el => {
-    el.classList.toggle('active', Number(el.dataset.side) === state.sideLight);
-  });
-  const cur = SIDE_LIGHT_MODES.find(x => x.id === state.sideLight);
-  document.getElementById('sideLightTag').textContent = cur ? cur.name : 'Chảy dọc RGB';
 }
 
 function syncStageViewBtns() {
@@ -1039,7 +979,7 @@ function bindEvents() {
   });
   document.getElementById('rngMusicBgBright').addEventListener('input', (e) => {
     state.music.back_brightness = Number(e.target.value);
-    document.getElementById('valMusicBgBright').textContent = `${state.music.back_brightness} / 5`;
+    document.getElementById('valMusicBgBright').textContent = `${state.music.back_brightness}%`;
     if (state.music.enabled) sendMusic();
   });
   document.getElementById('chkMusicAgc').addEventListener('change', (e) => { state.music.agc = e.target.checked; if (state.music.enabled) sendMusic(); });
@@ -1424,7 +1364,6 @@ async function pollStatus() {
 function serializeState() {
   return {
     light: state.light,
-    sideLight: state.sideLight,
     fx: { ...state.fx, enabled: false },
     perKey: state.perKey,
     music: { ...state.music, enabled: false },
@@ -1439,10 +1378,20 @@ function serializeState() {
 function applyLoadedState(s) {
   if (!s || typeof s !== 'object') return;
   if (s.light) Object.assign(state.light, s.light);
-  if (typeof s.sideLight === 'number') state.sideLight = s.sideLight;
   if (s.fx) Object.assign(state.fx, s.fx, { enabled: false });
   if (s.perKey) state.perKey = s.perKey;
-  if (s.music) Object.assign(state.music, s.music, { enabled: false });
+  if (s.music) {
+    Object.assign(state.music, s.music, { enabled: false });
+    // Tự chuẩn hóa cấu hình nhạc cũ từ v1.1.1 (thang 0..5, backmode 10=Off) sang chuẩn firmware v1.1.2
+    if (state.music.foremode < 1 || state.music.foremode > 11) state.music.foremode = 2;
+    if (state.music.back_brightness <= 5 && state.music.backmode === 10) {
+      state.music.backmode = 0;
+      state.music.back_brightness = 80;
+    } else if (state.music.back_brightness <= 5) {
+      state.music.back_brightness = state.music.back_brightness * 20;
+    }
+    if (state.music.backmode === 5 || state.music.backmode > 11) state.music.backmode = 0;
+  }
   if (s.keymapTop) state.keymapTop = s.keymapTop;
   if (s.keymapFn) state.keymapFn = s.keymapFn;
   if (Array.isArray(s.macros) && s.macros.length) state.macros = s.macros;
@@ -1452,6 +1401,13 @@ function applyLoadedState(s) {
   renderMacros();
   renderAppRules();
   refreshRemapDots();
+  document.getElementById('selMusicFore').value = String(state.music.foremode);
+  document.getElementById('selMusicBack').value = String(state.music.backmode);
+  document.getElementById('rngMusicAmp').value = String(state.music.amplitude);
+  document.getElementById('valMusicAmp').textContent = state.music.amplitude.toFixed(2) + 'x';
+  document.getElementById('rngMusicBgBright').value = String(state.music.back_brightness);
+  document.getElementById('valMusicBgBright').textContent = `${state.music.back_brightness}%`;
+  document.getElementById('chkMusicAgc').checked = !!state.music.agc;
   document.getElementById('chkNoWin').checked = !!state.system.disable_win;
   document.getElementById('chkNoAltF4').checked = !!state.system.disable_alt_f4;
   document.getElementById('chkNoAltTab').checked = !!state.system.disable_alt_tab;

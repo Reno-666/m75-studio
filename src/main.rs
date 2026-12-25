@@ -38,7 +38,7 @@ fn main() {
                 i += 1;
             }
             "--help" | "-h" => {
-                println!("M75 Studio v1.1.1 — XINMENG M75 Configurator & Pro RGB Studio");
+                println!("M75 Studio v1.1.2 — XINMENG M75 Configurator & Pro RGB Studio");
                 println!("Cách dùng: m75-studio [--port 17575] [--headless] [--browser] [--local-only]");
                 return;
             }

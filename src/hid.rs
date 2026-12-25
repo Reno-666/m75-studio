@@ -62,11 +62,12 @@ impl Default for DeviceStatus {
 pub struct M75Device {
     file: Option<File>,
     pub status: DeviceStatus,
+    in_0b_mode: bool,
 }
 
 impl M75Device {
     pub fn new() -> Self {
-        Self { file: None, status: DeviceStatus::default() }
+        Self { file: None, status: DeviceStatus::default(), in_0b_mode: false }
     }
 
     /// Quét /sys/class/hidraw/* để tìm XINMENG M75 theo thứ tự ưu tiên: USB > 2.4GHz > Bluetooth.
@@ -158,6 +159,7 @@ impl M75Device {
         match OpenOptions::new().read(true).write(true).custom_flags(0x800).open(&path) {
             Ok(f) => {
                 self.file = Some(f);
+                self.in_0b_mode = false;
                 self.status = DeviceStatus {
                     mode,
                     path,
@@ -209,6 +211,10 @@ impl M75Device {
     }
 
     pub fn send_24g(&mut self, pkt: &[u8; 33], wait_ack: bool) -> Result<Option<[u8; 32]>, String> {
+        self.send_24g_timeout(pkt, wait_ack, 180)
+    }
+
+    pub fn send_24g_timeout(&mut self, pkt: &[u8; 33], wait_ack: bool, timeout_ms: u64) -> Result<Option<[u8; 32]>, String> {
         let f = self.file.as_mut().ok_or("Chưa kết nối thiết bị M75")?;
         let fd = f.as_raw_fd();
         drain_input(fd);
@@ -222,14 +228,14 @@ impl M75Device {
             return Ok(None);
         }
 
-        // Poll trực tiếp không sleep thừa: nhận ACK trong ~11-18ms và timeout gọn 65ms (không kẹt 300ms)
-        let deadline = std::time::Instant::now() + Duration::from_millis(65);
+        // Poll trực tiếp không sleep thừa: trả về ngay trong ~10-18ms khi nhận ACK, timeout đủ dài cho lệnh chuyển mode/commit
+        let deadline = std::time::Instant::now() + Duration::from_millis(timeout_ms);
         loop {
             let now = std::time::Instant::now();
             if now >= deadline {
                 return Ok(None);
             }
-            let rem_ms = (deadline - now).as_millis().min(65) as i32;
+            let rem_ms = (deadline - now).as_millis().min(timeout_ms as u128) as i32;
             if let Some(resp) = read_with_timeout(fd, rem_ms) {
                 if resp[0] == pkt[1] && resp[1] == pkt[2] && resp[2] == pkt[3] {
                     return Ok(Some(resp));
@@ -240,11 +246,26 @@ impl M75Device {
 
     /// Gửi 1 gói 2.4GHz có ACK kèm tự thử lại 1 lần nếu sóng RF rớt gói (chuẩn 0x4501c0 Windows)
     pub fn send_24g_reliable(&mut self, pkt: &[u8; 33]) -> Result<bool, String> {
-        if self.send_24g(pkt, true)?.is_some() {
+        let timeout = if pkt[1] == 0x05 || pkt[1] == 0x1F || (pkt[1] == 0x14 && pkt[3] == 20) {
+            260
+        } else {
+            160
+        };
+        if self.send_24g_timeout(pkt, true, timeout)?.is_some() {
             return Ok(true);
         }
-        thread::sleep(Duration::from_millis(4));
-        Ok(self.send_24g(pkt, true)?.is_some())
+        thread::sleep(Duration::from_millis(6));
+        Ok(self.send_24g_timeout(pkt, true, timeout)?.is_some())
+    }
+
+    /// Đảm bảo đã thoát khỏi chế độ sóng/nhạc 0x0B trước khi gửi 0x05 hoặc 0x14 (tránh xung đột ACK 0x1F)
+    pub fn ensure_exit_0b(&mut self) -> Result<(), String> {
+        if self.status.mode == ConnMode::Wireless24G && self.in_0b_mode {
+            let _ = self.send_24g_timeout(&protocol::pkt_24g_exit_music(), true, 260)?;
+            self.in_0b_mode = false;
+            thread::sleep(Duration::from_millis(8));
+        }
+        Ok(())
     }
 
     fn send_usb_feature(&mut self, pkt: &[u8; 65], check_ack: bool, delay_ms: u64) -> Result<(), String> {
@@ -274,8 +295,11 @@ impl M75Device {
     pub fn apply_light(&mut self, cfg: LightConfig) -> Result<(), String> {
         match self.status.mode {
             ConnMode::Wireless24G => {
+                self.ensure_exit_0b()?;
                 let p = protocol::pkt_24g_light(cfg);
-                self.send_24g(&p, true)?;
+                if !self.send_24g_reliable(&p)? {
+                    return Err("Bàn phím M75 (2.4GHz) không phản hồi — nhấn 1 phím bất kỳ để đánh thức rồi thử lại".into());
+                }
                 Ok(())
             }
             ConnMode::UsbWired => {
@@ -289,42 +313,20 @@ impl M75Device {
         }
     }
 
-    pub fn apply_side_light(&mut self, mode: u8) -> Result<(), String> {
-        match self.status.mode {
-            ConnMode::Wireless24G => {
-                let p = protocol::pkt_24g_side_light(mode);
-                self.send_24g(&p, true)?;
-                Ok(())
-            }
-            ConnMode::UsbWired => {
-                for (pkt, ack) in protocol::usb_side_light_sequence(mode) {
-                    self.send_usb_feature(&pkt, ack, 25)?;
-                }
-                Ok(())
-            }
-            ConnMode::Bluetooth => Err("Cần kết nối USB hoặc 2.4GHz để chỉnh LED viền 2 bên".into()),
-            ConnMode::Disconnected => Err("Chưa phát hiện bàn phím XINMENG M75".into()),
-        }
-    }
-
-    pub fn begin_fx_24g(&mut self, brightness: u8) -> Result<(), String> {
-        if self.status.mode == ConnMode::Wireless24G {
-            let p = protocol::pkt_24g_user_light_mode(brightness);
-            self.send_24g(&p, true)?;
-        }
-        Ok(())
-    }
-
-    /// Gửi 1 gói sóng real-time 2.4GHz (0x0B — chỉ 12ms, 0 ghi Flash, 25-30 FPS siêu mượt không lag!)
-    pub fn send_24g_wave_frame(&mut self, foremode: u8, backmode: u8, back_brightness: u8, cols: &[u8; 21]) -> Result<(), String> {
+    /// Gửi 1 gói sóng real-time 2.4GHz (0x0B — ~12ms, 0 ghi Flash, 25-30 FPS siêu mượt không lag!)
+    pub fn send_24g_wave_frame(&mut self, foremode: u8, backmode: u8, back_brightness: u8, cols: &[u8; 21]) -> Result<bool, String> {
         if self.status.mode == ConnMode::Wireless24G {
             let p = protocol::pkt_24g_music(foremode, backmode, back_brightness, cols);
-            let _ = self.send_24g(&p, true);
+            let ok = self.send_24g_timeout(&p, true, 120)?.is_some();
+            if ok {
+                self.in_0b_mode = true;
+            }
+            return Ok(ok);
         }
-        Ok(())
+        Ok(false)
     }
 
-    /// Gửi 1 gói trong chuỗi 21 gói 0x14 (dùng bởi FxEngine để nhả lock giữa từng gói -> UI không bao giờ bị chặn!)
+    /// Gửi 1 khung Per-Key thời gian thực trên USB Wired (lệnh 04 20, RAM thuần không ghi Flash)
     pub fn send_fx_usb_frame(&mut self, colors: &[(u8, u8, u8, u8)]) -> Result<(), String> {
         if self.status.mode == ConnMode::UsbWired {
             for pkt in protocol::usb_realtime_rgb_sequence(colors) {
@@ -337,8 +339,9 @@ impl M75Device {
     pub fn apply_user_light(&mut self, brightness: u8, colors: &[(u8, u8, u8, u8)]) -> Result<(), String> {
         match self.status.mode {
             ConnMode::Wireless24G => {
+                self.ensure_exit_0b()?;
                 let pkts = protocol::pkts_24g_user_light(brightness, colors);
-                // Bắt buộc chờ ACK từng gói 0x14 (giống 0x4501c0 Windows); dừng sớm nếu bàn phím đang ngủ
+                // Bắt buộc chờ ACK đủ 22 gói (1 gói 0x05 mode=0x80 + 21 gói 0x14 đúng chuẩn Windows 0x44ca60)
                 let mut misses = 0u8;
                 for (i, p) in pkts.iter().enumerate() {
                     if self.send_24g_reliable(p)? {
@@ -349,7 +352,7 @@ impl M75Device {
                             return Err("Bàn phím M75 (2.4GHz) đang ngủ tiết kiệm pin — nhấn 1 phím bất kỳ để đánh thức rồi bấm lại".into());
                         }
                     }
-                    thread::sleep(Duration::from_millis(2));
+                    thread::sleep(Duration::from_millis(if i == 0 { 4 } else { 2 }));
                 }
                 Ok(())
             }
@@ -364,7 +367,7 @@ impl M75Device {
         }
     }
 
-    /// Gửi frame nhạc real-time (2.4GHz gửi 21 cột; USB gửi Per-Key 512B không ghi flash)
+    /// Gửi frame nhạc real-time (2.4GHz gửi 0x0B có ACK chuẩn Windows; USB gửi Per-Key 512B không ghi flash)
     pub fn send_music_frame(
         &mut self,
         foremode: u8,
@@ -376,7 +379,9 @@ impl M75Device {
         match self.status.mode {
             ConnMode::Wireless24G => {
                 let p = protocol::pkt_24g_music(foremode, backmode, back_brightness, cols);
-                self.send_24g(&p, false)?;
+                if self.send_24g_timeout(&p, true, 100)?.is_some() {
+                    self.in_0b_mode = true;
+                }
                 Ok(())
             }
             ConnMode::UsbWired => {
@@ -390,10 +395,7 @@ impl M75Device {
     }
 
     pub fn exit_music(&mut self) -> Result<(), String> {
-        if self.status.mode == ConnMode::Wireless24G {
-            self.send_24g(&protocol::pkt_24g_exit_music(), false)?;
-        }
-        Ok(())
+        self.ensure_exit_0b()
     }
 
     pub fn send_realtime_rgb(&mut self, colors: &[(u8, u8, u8, u8)], fallback_avg: (u8, u8, u8), brightness: u8) -> Result<(), String> {

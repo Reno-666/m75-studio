@@ -15,29 +15,30 @@ use std::time::{Duration, Instant};
 
 use crate::hid::M75Device;
 use crate::keymap_data::M75_KEYS;
-use crate::protocol::{boost_rgb, pkts_24g_user_light_chunks, ConnMode};
+use crate::protocol::{boost_rgb, pkts_24g_user_light, ConnMode};
 
-// Đường chạy sóng điện tâm đồ ECG màu tím (10 bước từ trái sang phải đúng bản đồ phím M75)
+// Đường chạy sóng điện tâm đồ ECG màu tím (11 phím theo đúng ảnh mẫu trên layout M75)
 const ECG_STEPS: &[&[u8]] = &[
-    &[55],       // Caps
-    &[56],       // A
-    &[74, 92],   // Z + Win_L (đáy Q)
-    &[75],       // X
-    &[57],       // S
-    &[41],       // R
-    &[24],       // 5 (đỉnh R)
-    &[42],       // T
-    &[59],       // F
-    &[60],       // G (chạm cửa trái tim)
+    &[55], // Caps
+    &[56], // A
+    &[74], // Z
+    &[93], // Alt_L (đáy nhọn chữ V)
+    &[75], // X
+    &[58], // D
+    &[41], // R
+    &[24], // 5 (đỉnh nhọn sóng R)
+    &[42], // T
+    &[60], // G
+    &[61], // H (chạm thẳng vào mép trái tim J)
 ];
 
-// Hình Trái Tim Đỏ 21 phím nửa phải bàn phím M75 (khớp 100% ảnh mẫu)
+// Hình Trái Tim Đỏ 20 phím đối xứng hoàn hảo nửa phải bàn phím M75 (khớp 100% ảnh mẫu)
 const HEART_KEYS: &[u8] = &[
-    26, 27, 29, 30,                     // Hàng 1: 7, 8, 0, -
-    43, 44, 45, 46, 47, 48,             // Hàng 2: Y, U, I, O, P, [
-    61, 62, 63, 64, 65, 66,             // Hàng 3: H, J, K, L, ;, '
-    79, 80, 81, 82,                     // Hàng 4: N, M, ,, .
-    96,                                 // Hàng 5: Fn
+    27, 28, 30, 31,                 // Hàng 1: 8, 9, -, = (khe giữa 0 tắt)
+    44, 45, 46, 47, 48, 49,         // Hàng 2: U, I, O, P, [, ]
+    62, 63, 64, 65, 66,             // Hàng 3: J, K, L, ;, '
+    80, 81, 82, 83,                 // Hàng 4: M, ,, ., /
+    96,                             // Hàng 5: Fn (mũi nhọn đáy)
 ];
 
 #[derive(Clone, Debug)]
@@ -98,9 +99,7 @@ impl FxEngine {
         let run = self.running.clone();
 
         thread::spawn(move || {
-            let mut mode_24g_inited = false;
             let mut was_wave_24g = false;
-            let mut last_brightness = 5u8;
             let mut step_24g: u32 = 0;
             let start_time = Instant::now();
 
@@ -113,7 +112,6 @@ impl FxEngine {
                         }
                         was_wave_24g = false;
                     }
-                    mode_24g_inited = false;
                     step_24g = 0;
                     thread::sleep(Duration::from_millis(80));
                     continue;
@@ -124,15 +122,17 @@ impl FxEngine {
                 let speed_mul = 0.45 + (c.speed.clamp(1, 5) as f32) * 0.28;
                 let t = start_time.elapsed().as_secs_f32() * speed_mul;
 
-                // 1. Nhóm Wave 30 FPS siêu mượt qua gói real-time 0x0B (12ms trên 2.4GHz, 0 ghi Flash, 0 lag!)
+                // 1. Nhóm Wave 30 FPS siêu mượt qua gói real-time 0x0B (chuẩn fore 1..11, back 0..11, bg_b 0..100, 15 cột)
                 if is_wave_30fps_effect(&c.effect) && mode == ConnMode::Wireless24G {
-                    mode_24g_inited = false;
-                    let (fore, back, bg_b, cols) = render_24g_wave(&c.effect, t);
-                    if let Ok(mut d) = device.lock() {
-                        let _ = d.send_24g_wave_frame(fore, back, bg_b, &cols);
-                    }
+                    let (fore, back, bg_b, cols) = render_24g_wave(&c.effect, t, c.brightness);
+                    let ok = device
+                        .lock()
+                        .ok()
+                        .and_then(|mut d| d.send_24g_wave_frame(fore, back, bg_b, &cols).ok())
+                        .unwrap_or(false);
                     was_wave_24g = true;
-                    thread::sleep(Duration::from_millis(36)); // ~25-28 FPS cực mượt!
+                    // Nếu bàn phím đang ngủ (không ACK), giảm tần suất thử lại tránh chiếm CPU/RF
+                    thread::sleep(Duration::from_millis(if ok { 36 } else { 250 }));
                     continue;
                 }
 
@@ -154,17 +154,13 @@ impl FxEngine {
                 }
 
                 // 3. 2.4GHz Wireless Per-Key Art (như Nhịp tim Tím → Trái Tim Đỏ):
-                // Gửi đủ 21/21 chunk 0x14 CÓ ACK (đúng chuẩn firmware) + NHẢ LOCK sau mỗi chunk để UI phản hồi < 20ms!
+                // Gửi đủ 22 gói (1 gói 0x05 mode=0x80 + 21 gói 0x14 đúng chuẩn 0x44ca60 Windows) + nhả lock từng gói để preempt tức thì!
                 if mode == ConnMode::Wireless24G {
-                    if !mode_24g_inited || last_brightness != c.brightness {
-                        if let Ok(mut d) = device.lock() {
-                            let _ = d.begin_fx_24g(c.brightness);
-                        }
-                        mode_24g_inited = true;
-                        last_brightness = c.brightness;
+                    // Đảm bảo đã thoát mode 0x0B trước khi nạp Per-Key
+                    if let Ok(mut d) = device.lock() {
+                        let _ = d.ensure_exit_0b();
                     }
 
-                    // Với heartbeat trên 2.4GHz, dùng kịch bản 6 pha sắc nét để nhìn thấy rõ dòng tím chạy -> tim đỏ bừng sáng!
                     let frame = if c.effect == "heartbeat" {
                         render_heartbeat_24g_step(step_24g, &c)
                     } else {
@@ -172,45 +168,46 @@ impl FxEngine {
                     };
                     step_24g = step_24g.wrapping_add(1);
 
-                    let pkts = pkts_24g_user_light_chunks(&frame);
+                    let pkts = pkts_24g_user_light(c.brightness, &frame);
                     let mut aborted = false;
                     let mut sleeping = false;
                     let mut misses = 0u8;
-                    for p in &pkts {
-                        // Kiểm tra hủy tức thì trước mỗi gói (~18ms) -> bấm nút tắt/đổi là dừng ngay!
+                    for (idx, p) in pkts.iter().enumerate() {
                         if gen.load(Ordering::SeqCst) != my_gen || !cfg.lock().unwrap().enabled {
                             aborted = true;
                             break;
                         }
-                        let ack_ok = device.lock().ok().and_then(|mut d| d.send_24g_reliable(p).ok()).unwrap_or(false);
+                        let ack_ok = device
+                            .lock()
+                            .ok()
+                            .and_then(|mut d| d.send_24g_reliable(p).ok())
+                            .unwrap_or(false);
                         if ack_ok {
                             misses = 0;
                         } else {
                             misses += 1;
-                            if misses >= 2 {
-                                // Bàn phím đang ngủ 2.4G -> dừng khung sớm, đợi 800ms rồi thử lại không làm lag!
+                            if idx == 0 || misses >= 3 {
                                 sleeping = true;
-                                mode_24g_inited = false;
                                 break;
                             }
                         }
-                        // Nhả lock + nghỉ 2ms để luồng HTTP API xen vào tức thì và không nghẽn gõ phím
-                        thread::sleep(Duration::from_millis(2));
+                        thread::sleep(Duration::from_millis(if idx == 0 { 4 } else { 2 }));
                     }
 
                     if sleeping {
-                        for _ in 0..16 {
-                            if gen.load(Ordering::SeqCst) != my_gen || !cfg.lock().unwrap().enabled { break; }
+                        for _ in 0..20 {
+                            if gen.load(Ordering::SeqCst) != my_gen || !cfg.lock().unwrap().enabled {
+                                break;
+                            }
                             thread::sleep(Duration::from_millis(50));
                         }
                     } else if !aborted {
-                        // Nhịp nghỉ giữa các khung hình trên 2.4GHz theo tốc độ (1..5), giúp sóng RF thoáng 100%
                         let rest_ms = match c.speed.clamp(1, 5) {
-                            5 => 120,
-                            4 => 220,
-                            3 => 340,
-                            2 => 520,
-                            _ => 750,
+                            5 => 160,
+                            4 => 280,
+                            3 => 420,
+                            2 => 620,
+                            _ => 860,
                         };
                         let chunks = rest_ms / 40;
                         for _ in 0..chunks {
@@ -235,73 +232,83 @@ pub fn is_wave_30fps_effect(effect: &str) -> bool {
     )
 }
 
-/// Tạo 21 cột (chiều cao 0..6) cho nhóm hiệu ứng Real-time 30 FPS qua gói 0x0B trên 2.4GHz!
-pub fn render_24g_wave(effect: &str, t: f32) -> (u8, u8, u8, [u8; 21]) {
+/// Tạo 15 cột vật lý M75 (chiều cao 0..6, đệm 0 cho cột 15..20) cho nhóm Real-time 30 FPS qua gói 0x0B!
+/// Bảng màu chuẩn từ DeviceDriver.exe: fore 1=GYR, 2=Rainbow, 3=RevRainbow, 4=Gradient, 5=Spectrum,
+/// 6=White, 7=Red, 8=Orange, 9=Yellow, 10=Blue, 11=Green; back 0=Off, 1..4, 6..11; bg_b 0..100.
+pub fn render_24g_wave(effect: &str, t: f32, brightness: u8) -> (u8, u8, u8, [u8; 21]) {
     let mut cols = [0u8; 21];
+    let b100 = (brightness.clamp(1, 5) as u16 * 20).min(100) as u8;
+    let b_soft = ((b100 as u16) * 45 / 100).max(25) as u8;
     match effect {
-        // Sóng Cầu Vồng 30 FPS (foremode=1 Rainbow, nền tắt)
+        // Sóng Cầu Vồng 30 FPS (fore=2 Rainbow, back=0 Off, độ sáng đầy 20..100)
         "wave_rainbow" => {
-            for i in 0..21 {
-                let v = ((i as f32 * 0.48 - t * 4.5).sin() * 0.5 + 0.5) * 6.0;
+            for i in 0..15 {
+                let v = ((i as f32 * 0.55 - t * 4.5).sin() * 0.5 + 0.5) * 5.0 + 1.0;
                 cols[i] = v.round().clamp(1.0, 6.0) as u8;
             }
-            (1, 10, 0, cols)
+            (2, 0, b100, cols)
         }
-        // Sóng Tím Cyberpunk 30 FPS (foremode=12 Tím, nền Xanh Cyan yếu)
+        // Sóng Neon Gradient 30 FPS (fore=4 Gradient, back=10 Blue dịu)
         "wave_cyber" => {
-            for i in 0..21 {
-                let w1 = (i as f32 * 0.6 - t * 5.2).sin();
-                let w2 = (i as f32 * 0.35 + t * 3.1).cos();
+            for i in 0..15 {
+                let w1 = (i as f32 * 0.65 - t * 5.2).sin();
+                let w2 = (i as f32 * 0.38 + t * 3.1).cos();
                 let v = ((w1 * 0.6 + w2 * 0.4) * 0.5 + 0.5) * 6.0;
                 cols[i] = v.round().clamp(0.0, 6.0) as u8;
             }
-            (12, 5, 1, cols)
+            (4, 10, b_soft, cols)
         }
-        // Tia Laser Quét Ngang 30 FPS (foremode=6 Đỏ Laser, nền Tím đậm)
+        // Tia Laser Đỏ Quét Ngang 30 FPS (fore=7 Red, back=10 Blue dịu)
         "wave_laser" => {
-            let head = ((t * 3.0).sin() * 0.5 + 0.5) * 20.0;
-            for i in 0..21 {
+            let head = ((t * 3.0).sin() * 0.5 + 0.5) * 14.0;
+            for i in 0..15 {
                 let d = (i as f32 - head).abs();
-                cols[i] = if d < 1.2 { 6 } else if d < 2.5 { 4 } else if d < 4.0 { 2 } else { 0 };
+                cols[i] = if d < 1.1 { 6 } else if d < 2.2 { 4 } else if d < 3.4 { 2 } else { 0 };
             }
-            (6, 7, 1, cols)
+            (7, 10, b_soft, cols)
         }
-        // Đại Dương Cyan 30 FPS (foremode=10 Cyan, nền Xanh Dương)
+        // Sóng Đại Dương 30 FPS (fore=10 Blue, back=0 Off tương phản cao, gợn từ tâm cột 7)
         "wave_ocean" => {
-            for i in 0..21 {
-                let d = (i as f32 - 10.0).abs();
-                let v = ((d * 0.7 - t * 5.0).sin() * 0.5 + 0.5) * 6.0;
-                cols[i] = v.round().clamp(0.0, 6.0) as u8;
+            for i in 0..15 {
+                let d = (i as f32 - 7.0).abs();
+                let v = ((d * 0.85 - t * 5.0).sin() * 0.5 + 0.5) * 5.0 + 1.0;
+                cols[i] = v.round().clamp(1.0, 6.0) as u8;
             }
-            (10, 6, 1, cols)
+            (10, 0, b100, cols)
         }
-        // Xung Nhịp Tim Siêu Mượt 30 FPS (tia xung chạy từ trái -> nổ bùng bên phải ở 30 FPS!)
+        // Xung Nhịp Tim 30 FPS (cột 0..7 tia ECG -> cột 7..13 vòm Trái Tim Đỏ 2 đỉnh đập lub-dub!)
         "wave_heartbeat_fast" => {
             let ph = t % 2.2;
             if ph < 1.1 {
-                let head = (ph / 1.1) * 11.0;
-                for i in 0..12 {
+                let head = (ph / 1.1) * 7.5;
+                for i in 0..8 {
                     let d = head - i as f32;
-                    if d >= 0.0 && d < 2.8 {
-                        // Tạo đỉnh sóng ECG nhọn ở cột 4-6
-                        let peak = if i == 5 { 6.0 } else if i == 4 || i == 6 { 4.0 } else { 2.5 };
-                        cols[i] = (peak * (1.0 - d / 3.2)).round().clamp(1.0, 6.0) as u8;
+                    if d >= 0.0 && d < 2.6 {
+                        let peak = if i == 5 { 6.0 } else if i == 4 || i == 6 { 4.5 } else { 2.5 };
+                        cols[i] = (peak * (1.0 - d / 3.0)).round().clamp(1.0, 6.0) as u8;
                     }
                 }
-                (12, 10, 0, cols) // Màu tím chạy!
+                (4, 0, b100, cols) // Gradient chạy dọc 0..7
             } else {
-                // Trái tim bên phải (cột 10..19) đập 2 nhịp lub-dub!
                 let p2 = ph - 1.1;
-                let beat = if p2 < 0.25 { 1.0 } else if p2 < 0.45 { 0.4 } else if p2 < 0.75 { 1.0 } else { (1.0 - (p2 - 0.75) / 0.35).max(0.0) };
-                // Hình vòm trái tim ở nửa phải (cột 10..19)
-                let shape = [2, 5, 6, 5, 4, 5, 6, 5, 3, 1];
+                let beat = if p2 < 0.25 {
+                    1.0
+                } else if p2 < 0.45 {
+                    0.4
+                } else if p2 < 0.75 {
+                    1.0
+                } else {
+                    (1.0 - (p2 - 0.75) / 0.35).max(0.0)
+                };
+                // Cột 7..13 khớp vị trí Trái Tim (U..]) trên M75: 2 đỉnh tại cột 8,9 và 11,12, khe lõm tại cột 10!
+                let shape = [4, 6, 6, 4, 6, 6, 4];
                 for (k, &h) in shape.iter().enumerate() {
-                    cols[10 + k] = ((h as f32) * beat).round().clamp(0.0, 6.0) as u8;
+                    cols[7 + k] = ((h as f32) * beat).round().clamp(0.0, 6.0) as u8;
                 }
-                (6, 7, if beat > 0.5 { 1 } else { 0 }, cols) // Đỏ rực tim + nền tím nhẹ!
+                (7, 0, b100, cols) // Đỏ rực chuẩn (fore=7 Red)
             }
         }
-        _ => (1, 10, 0, cols),
+        _ => (2, 0, b100, cols),
     }
 }
 
@@ -310,15 +317,15 @@ fn render_heartbeat_24g_step(step: u32, cfg: &FxConfig) -> Vec<(u8, u8, u8, u8)>
     let p = boost_rgb(cfg.primary[0], cfg.primary[1], cfg.primary[2], cfg.boost);
     let s = boost_rgb(cfg.secondary[0], cfg.secondary[1], cfg.secondary[2], cfg.boost);
     let phase = step % 6;
-    // Pha 0: Caps, A, Z, Win (4 phím đầu ECG)
-    // Pha 1: thêm X, S, R, 5 (lên đỉnh sóng ECG!)
-    // Pha 2: toàn bộ 11 phím ECG tím sáng rực chạm cửa tim!
-    // Pha 3: Dòng tím sáng + TRÁI TIM ĐỎ 21 PHÍM BỪNG SÁNG 100%!
-    // Pha 4: Nhịp dịu (Tim đỏ 45%, Tím 60%)
+    // Pha 0: Caps, A, Z, Alt (4 phím đầu ECG xuống đáy Q)
+    // Pha 1: thêm X, D, R, 5 (lên đỉnh nhọn sóng R tại phím 5!)
+    // Pha 2: đủ 11 phím ECG tím (+ T, G, H) chạm thẳng vào mép Trái Tim!
+    // Pha 3: Dòng tím sáng + TRÁI TIM ĐỎ 20 PHÍM BỪNG SÁNG 100%!
+    // Pha 4: Nhịp dịu (Tim đỏ 42%, Tím 55%)
     // Pha 5: Nhịp đập 2 — TRÁI TIM ĐỎ BỪNG SÁNG CỰC ĐẠI 100% + Dòng tím 100%!
     let ecg_upto: usize = match phase {
-        0 => 3,
-        1 => 7,
+        0 => 4,
+        1 => 8,
         _ => ECG_STEPS.len(),
     };
     let ecg_mul: f32 = match phase {
@@ -416,7 +423,7 @@ fn render_heartbeat(t: f32, purple: (u8, u8, u8), red: (u8, u8, u8)) -> Vec<(u8,
             return (li, ((purple.0 as f32) * inten) as u8, ((purple.1 as f32) * inten) as u8, ((purple.2 as f32) * inten) as u8);
         }
         if HEART_KEYS.contains(&li) {
-            let dx = (k.col as f32 - 9.0) * 0.25;
+            let dx = (k.col as f32 - 9.8) * 0.25;
             let dy = (k.row as f32 - 2.6) * 0.35;
             let dist = (dx * dx + dy * dy).sqrt();
             let lv = if ph >= 1.35 && ph < 1.65 {
@@ -628,6 +635,17 @@ mod tests {
         assert_eq!(f1.len(), 81);
         let caps = f1.iter().find(|x| x.0 == 55).unwrap();
         assert!(caps.3 > 150);
+        // Kiểm tra tọa độ chuẩn theo ảnh mẫu: Alt (93), D (58), H (61) thuộc ECG; Win (92), S (57), 0 (29) phải tắt
+        let static_f = static_heartbeat_frame(cfg.primary, cfg.secondary, true);
+        assert!(static_f.iter().find(|x| x.0 == 93).unwrap().3 > 200); // Alt tím
+        assert!(static_f.iter().find(|x| x.0 == 58).unwrap().3 > 200); // D tím
+        assert!(static_f.iter().find(|x| x.0 == 61).unwrap().3 > 200); // H tím
+        assert_eq!(static_f.iter().find(|x| x.0 == 92).unwrap().3, 0); // Win tắt
+        assert_eq!(static_f.iter().find(|x| x.0 == 29).unwrap().1, 0); // Phím 0 khe giữa tim tắt
+        assert_eq!(static_f.iter().find(|x| x.0 == 27).unwrap().1, 255); // Phím 8 đỏ
+        assert_eq!(static_f.iter().find(|x| x.0 == 31).unwrap().1, 255); // Phím = đỏ
+        assert_eq!(static_f.iter().find(|x| x.0 == 96).unwrap().1, 255); // Phím Fn mũi tim đỏ
+
         let heart_j = f1.iter().find(|x| x.0 == 62).unwrap();
         assert_eq!((heart_j.1, heart_j.2, heart_j.3), (0, 0, 0));
 
@@ -635,8 +653,9 @@ mod tests {
         let heart_j2 = f2.iter().find(|x| x.0 == 62).unwrap();
         assert_eq!(heart_j2.1, 255);
 
-        // Kiểm tra kịch bản 6 pha 2.4GHz: pha 0 chỉ sáng ECG đầu, pha 3 sáng cả Trái tim đỏ
+        // Kiểm tra kịch bản 6 pha 2.4GHz: pha 0 chỉ sáng ECG đầu (Caps..Alt), pha 3 sáng cả Trái tim đỏ
         let s0 = render_heartbeat_24g_step(0, &cfg);
+        assert!(s0.iter().find(|x| x.0 == 93).unwrap().3 > 200);
         assert_eq!(s0.iter().find(|x| x.0 == 62).unwrap().1, 0);
         let s3 = render_heartbeat_24g_step(3, &cfg);
         assert_eq!(s3.iter().find(|x| x.0 == 62).unwrap().1, 255);
@@ -654,8 +673,12 @@ mod tests {
             cfg.effect = eff.into();
             assert_eq!(render_fx_frame(&cfg, 1.25).len(), 81);
             if is_wave_30fps_effect(eff) {
-                let (_, _, _, cols) = render_24g_wave(eff, 1.25);
+                let (fore, back, bg_b, cols) = render_24g_wave(eff, 1.25, 5);
+                assert!((1..=11).contains(&fore), "fore {} ngoài biên 1..11 ở {}", fore, eff);
+                assert!(back <= 11 && back != 5, "back {} sai ở {}", back, eff);
+                assert!((25..=100).contains(&bg_b), "bg_b {} quá nhỏ ở {}", bg_b, eff);
                 assert!(cols.iter().all(|&h| h <= 6));
+                assert!(cols[15..].iter().all(|&h| h == 0), "cột 15..20 phải bằng 0 cho M75");
             }
         }
     }
