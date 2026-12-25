@@ -111,15 +111,47 @@ const LIGHT_MODES = [
 
 const QUICK_SWATCHES = ['#7C3AED','#F43F5E','#06B6D4','#10B981','#F59E0B','#3B82F6','#EC4899','#FFFFFF','#FF4500','#A3E635'];
 
+const SIDE_LIGHT_MODES = [
+  { id: 0x20, name: 'Chảy dọc RGB', swatch: 'linear-gradient(135deg,#7C3AED,#06B6D4,#F43F5E)', color: null },
+  { id: 0x28, name: 'Chuyển sắc Neon', swatch: 'linear-gradient(135deg,#EC4899,#FACC15,#22D3EE)', color: null },
+  { id: 0x21, name: 'Đỏ rực', swatch: '#FF1744', color: '#FF1744' },
+  { id: 0x22, name: 'Vàng Gold', swatch: '#FFD600', color: '#FFD600' },
+  { id: 0x23, name: 'Xanh lá', swatch: '#00E676', color: '#00E676' },
+  { id: 0x24, name: 'Xanh băng', swatch: '#00E5FF', color: '#00E5FF' },
+  { id: 0x25, name: 'Xanh dương', swatch: '#2979FF', color: '#2979FF' },
+  { id: 0x26, name: 'Hồng tím', swatch: '#FF2EDB', color: '#FF2EDB' },
+  { id: 0x27, name: 'Trắng sáng', swatch: '#FFFFFF', color: '#FFFFFF' },
+  { id: 0x29, name: 'Tắt LED 2 bên', swatch: '#1E293B', color: 'off' },
+];
+
+const LIVE_FX_LIST = [
+  { id: 'heartbeat',  name: 'Nhịp tim Tím → Trái Tim Đỏ', sub: 'Tia tím ECG chạy vào Trái Tim Đỏ bừng sáng đập 2 nhịp', grad: 'linear-gradient(90deg,#C026D3,#E600FF 45%,#FF0018 55%,#FF4D6D)', badge: 'HOT' },
+  { id: 'aurora',     name: 'Bắc Cực Quang',               sub: 'Dải sáng ngọc lục bảo & tím bồng bềnh cực mịn',          grad: 'linear-gradient(90deg,#10B981,#06B6D4,#A855F7)' },
+  { id: 'matrix',     name: 'Mưa Ma Trận',                 sub: 'Giọt xanh mã nguồn rơi từng cột với đầu trắng chói',     grad: 'linear-gradient(90deg,#052E16,#22C55E,#BBF7D0)' },
+  { id: 'fire',       name: 'Lửa Trại Rực Cháy',           sub: 'Ngọn lửa đỏ-cam-vàng bập bùng từ hàng dưới bốc lên',     grad: 'linear-gradient(90deg,#DC2626,#F97316,#FDE047)' },
+  { id: 'fireworks',  name: 'Pháo Hoa Đêm',                sub: 'Bắn sáng và nổ tung vòng tròn rực rỡ trên 81 phím',      grad: 'linear-gradient(90deg,#F43F5E,#FACC15,#38BDF8)' },
+  { id: 'meteor',     name: 'Mưa Sao Băng',                sub: 'Các vệt sao băng sáng chói có đuôi dài xé ngang phím',   grad: 'linear-gradient(90deg,#3B0764,#E600FF,#FFFFFF)' },
+  { id: 'cyber_scan', name: 'Sóng Quét Cyberpunk',         sub: 'Hai tia laser màu chính/phụ quét giao nhau qua lại',     grad: 'linear-gradient(90deg,#E600FF,#06B6D4,#FF0055)' },
+  { id: 'galaxy',     name: 'Vòng Xoáy Thiên Hà',          sub: 'Xoắn ốc vũ trụ đa sắc xoay quanh tâm bàn phím',          grad: 'linear-gradient(90deg,#6366F1,#EC4899,#06B6D4)' },
+  { id: 'ocean',      name: 'Giọt Nước Đại Dương',         sub: 'Vòng sóng tròn xanh băng lan tỏa đồng tâm mượt mà',      grad: 'linear-gradient(90deg,#0284C7,#22D3EE,#BAE6FD)' },
+  { id: 'sakura',     name: 'Hoa Anh Đào Rơi',             sub: 'Cánh hoa hồng phấn rơi chéo trên nền tím đêm dịu mắt',   grad: 'linear-gradient(90deg,#701A75,#F472B6,#FCE7F3)' },
+  { id: 'police',     name: 'Siêu Xe Hyper Strobe',        sub: 'Nháy nhịp xanh dương - trắng - đỏ thể thao 2 nửa phím',  grad: 'linear-gradient(90deg,#2563EB,#FFFFFF,#EF4444)' },
+  { id: 'prism_wave', name: 'Cầu Vồng Lăng Kính 3D',       sub: 'Dải quang phổ 24-bit cuộn chéo độ chói tối đa',          grad: 'linear-gradient(90deg,#FF0055,#FFCC00,#00FF99,#00CCFF,#AA00FF)' },
+];
+
+const ECG_KEYS_SET = new Set([55, 56, 74, 92, 75, 57, 41, 24, 42, 59, 60]);
+const HEART_KEYS_SET = new Set([26, 27, 29, 30, 43, 44, 45, 46, 47, 48, 61, 62, 63, 64, 65, 66, 79, 80, 81, 82, 96]);
+
 const PRO_PRESETS = [
-  { id:'cyberpunk', name:'Cyberpunk 2077', sub:'Tím Neon + Cyan + Hồng', grad:'linear-gradient(90deg,#7C3AED,#06B6D4,#F43F5E)', fn:(k) => k.col < 5 ? [124,58,237] : k.col < 10 ? [6,182,212] : [244,63,94] },
-  { id:'fps_pro',   name:'FPS Pro WASD',   sub:'Nổi bật WASD, Ctrl, Space', grad:'linear-gradient(90deg,#EF4444,#F59E0B,#1E293B)', fn:(k) => ['W','A','S','D'].includes(k.name) ? [255,30,60] : ['Shift_L','Ctrl','Space','R','E','Q','1','2','3'].includes(k.name) ? [250,204,21] : [24,30,65] },
-  { id:'moba',      name:'MOBA QWER',      sub:'Tối ưu QWER + D/F + 1-6', grad:'linear-gradient(90deg,#06B6D4,#8B5CF6,#10B981)', fn:(k) => ['Q','W','E','R'].includes(k.name) ? [6,230,255] : ['D','F','B','Space'].includes(k.name) ? [244,63,94] : ['1','2','3','4','5','6'].includes(k.name) ? [16,235,130] : [28,24,60] },
-  { id:'synthwave', name:'Synthwave 84',   sub:'Hoàng hôn Magenta → Cam', grad:'linear-gradient(90deg,#EC4899,#F97316,#FACC15)', fn:(k) => lerpRGB([236,72,153],[250,204,21], k.row/5) },
-  { id:'sakura',    name:'Sakura Blossom', sub:'Hồng đào & Trắng tinh khôi', grad:'linear-gradient(90deg,#F472B6,#FBCFE8,#FFFFFF)', fn:(k) => (k.row === 0 || k.col === 0 || k.col >= 13) ? [244,114,182] : [255,220,235] },
-  { id:'matrix',    name:'Matrix Rain',    sub:'Xanh mã nguồn cổ điển', grad:'linear-gradient(90deg,#052E16,#10B981,#4ADE80)', fn:(k) => [10, 120 + ((k.col * 37 + k.row * 53) % 135), 55] },
-  { id:'dev_ide',   name:'Dev IDE Focus',  sub:'Vim HJKL + Arrows + F-Row', grad:'linear-gradient(90deg,#0284C7,#06B6D4,#A78BFA)', fn:(k) => ['H','J','K','L','↑','↓','←','→'].includes(k.name) ? [16,235,150] : k.row === 0 ? [167,139,250] : ['Esc','Enter','Tab','Bksp'].includes(k.name) ? [244,63,94] : [14,116,144] },
-  { id:'nordic',    name:'Nordic Ice',     sub:'Băng giá Bắc Âu dịu mắt', grad:'linear-gradient(90deg,#1E3A8A,#38BDF8,#E0F2FE)', fn:(k) => lerpRGB([56,189,248],[224,242,254], k.col/14) },
+  { id:'ecg_heart', name:'Nhịp tim Tím-Đỏ', sub:'Đường ECG tím + Trái tim đỏ', grad:'linear-gradient(90deg,#E600FF,#FF0018)', fn:(k) => HEART_KEYS_SET.has(k.idx) ? [255,0,20] : ECG_KEYS_SET.has(k.idx) ? [230,0,255] : [0,0,0] },
+  { id:'cyberpunk', name:'Cyberpunk 2077', sub:'Tím Neon + Cyan + Hồng', grad:'linear-gradient(90deg,#7C3AED,#06B6D4,#F43F5E)', fn:(k) => k.col < 5 ? [180,60,255] : k.col < 10 ? [0,235,255] : [255,40,100] },
+  { id:'fps_pro',   name:'FPS Pro WASD',   sub:'Nổi bật WASD, Ctrl, Space', grad:'linear-gradient(90deg,#EF4444,#F59E0B,#1E293B)', fn:(k) => ['W','A','S','D'].includes(k.name) ? [255,20,50] : ['Shift_L','Ctrl','Space','R','E','Q','1','2','3'].includes(k.name) ? [255,220,0] : [30,45,110] },
+  { id:'moba',      name:'MOBA QWER',      sub:'Tối ưu QWER + D/F + 1-6', grad:'linear-gradient(90deg,#06B6D4,#8B5CF6,#10B981)', fn:(k) => ['Q','W','E','R'].includes(k.name) ? [0,240,255] : ['D','F','B','Space'].includes(k.name) ? [255,40,95] : ['1','2','3','4','5','6'].includes(k.name) ? [0,255,140] : [45,35,95] },
+  { id:'synthwave', name:'Synthwave 84',   sub:'Hoàng hôn Magenta → Cam', grad:'linear-gradient(90deg,#EC4899,#F97316,#FACC15)', fn:(k) => lerpRGB([255,40,170],[255,215,0], k.row/5) },
+  { id:'sakura',    name:'Sakura Blossom', sub:'Hồng đào & Trắng tinh khôi', grad:'linear-gradient(90deg,#F472B6,#FBCFE8,#FFFFFF)', fn:(k) => (k.row === 0 || k.col === 0 || k.col >= 13) ? [255,95,180] : [255,225,240] },
+  { id:'matrix',    name:'Matrix Rain',    sub:'Xanh mã nguồn cổ điển', grad:'linear-gradient(90deg,#052E16,#10B981,#4ADE80)', fn:(k) => [10, 140 + ((k.col * 37 + k.row * 53) % 115), 55] },
+  { id:'dev_ide',   name:'Dev IDE Focus',  sub:'Vim HJKL + Arrows + F-Row', grad:'linear-gradient(90deg,#0284C7,#06B6D4,#A78BFA)', fn:(k) => ['H','J','K','L','↑','↓','←','→'].includes(k.name) ? [0,255,155] : k.row === 0 ? [180,120,255] : ['Esc','Enter','Tab','Bksp'].includes(k.name) ? [255,45,95] : [0,180,220] },
+  { id:'nordic',    name:'Nordic Ice',     sub:'Băng giá Bắc Âu dịu mắt', grad:'linear-gradient(90deg,#1E3A8A,#38BDF8,#E0F2FE)', fn:(k) => lerpRGB([40,200,255],[235,248,255], k.col/14) },
 ];
 
 // Ánh xạ event.code trình duyệt -> HID Usage ID
@@ -142,7 +174,10 @@ const state = {
   status: { mode: 'disconnected', name: 'XINMENG M75', battery: null, lan_url: location.origin },
   tab: 'lighting',
   stageView: 'live',
-  light: { mode: 11, r: 124, g: 58, b: 237, colorful: true, brightness: 5, speed: 3, direction: 0 },
+  light: { mode: 11, r: 124, g: 58, b: 237, colorful: true, brightness: 5, speed: 3, direction: 0, boost: true },
+  sideLight: 0x20,
+  fx: { enabled: false, effect: 'heartbeat', speed: 3, brightness: 5, primary: [230, 0, 255], secondary: [255, 0, 20], boost: true },
+  fxLiveKeys: {},
   perKey: {}, // light_index -> [r,g,b]
   music: { enabled: false, foremode: 1, backmode: 10, back_brightness: 2, amplitude: 1.35, agc: true, source: 'monitor' },
   musicBands: new Array(19).fill(0),
@@ -352,6 +387,26 @@ function ledTick() {
       const on = (r + g + b) > 0;
       applyKeyLed(k.idx, r, g, b, on ? 0.82 : 0.08);
     });
+  } else if (state.fx.enabled) {
+    const hasLive = Object.keys(state.fxLiveKeys).length > 0;
+    M75_KEYS.forEach(k => {
+      if (hasLive) {
+        const [r, g, b] = state.fxLiveKeys[k.idx] || [0, 0, 0];
+        applyKeyLed(k.idx, r, g, b, (r + g + b) > 0 ? 0.92 : 0.04);
+      } else {
+        // Mô phỏng nhanh offline cho Heartbeat
+        const ph = (animT * 0.9) % 3.6;
+        if (HEART_KEYS_SET.has(k.idx)) {
+          const lv = ph < 1.35 ? 0 : ph < 2.95 ? 1 : Math.max(0, 1 - (ph - 2.95) / 0.65);
+          applyKeyLed(k.idx, state.fx.secondary[0], state.fx.secondary[1], state.fx.secondary[2], lv * 0.92);
+        } else if (ECG_KEYS_SET.has(k.idx)) {
+          const lv = ph > 2.95 ? Math.max(0, 1 - (ph - 2.95) / 0.65) : 0.9;
+          applyKeyLed(k.idx, state.fx.primary[0], state.fx.primary[1], state.fx.primary[2], lv * 0.9);
+        } else {
+          applyKeyLed(k.idx, 0, 0, 0, 0.04);
+        }
+      }
+    });
   } else if (state.music.enabled) {
     M75_KEYS.forEach(k => {
       const bandVal = state.musicBands[Math.min(k.col, 18)] || 0;
@@ -407,11 +462,87 @@ function ledTick() {
       applyKeyLed(k.idx, rgb[0], rgb[1], rgb[2], op);
     });
   }
+  updateSideLedPreview(animT);
   requestAnimationFrame(ledTick);
+}
+
+function updateSideLedPreview(t) {
+  const l = document.getElementById('sideLedLeft');
+  const r = document.getElementById('sideLedRight');
+  if (!l || !r) return;
+  const sm = SIDE_LIGHT_MODES.find(x => x.id === state.sideLight) || SIDE_LIGHT_MODES[0];
+  if (sm.color === 'off') {
+    l.style.opacity = '0.12'; r.style.opacity = '0.12';
+    l.style.background = '#1E293B'; r.style.background = '#1E293B';
+    l.style.setProperty('--side-glow', 'transparent');
+    r.style.setProperty('--side-glow', 'transparent');
+  } else if (sm.id === 0x20) {
+    const h1 = (t * 75) % 360;
+    const h2 = (h1 + 110) % 360;
+    const h3 = (h1 + 220) % 360;
+    const grad = `linear-gradient(180deg, hsl(${h1},100%,60%), hsl(${h2},100%,58%), hsl(${h3},100%,60%))`;
+    l.style.opacity = '1'; r.style.opacity = '1';
+    l.style.background = grad; r.style.background = grad;
+    l.style.setProperty('--side-glow', `hsla(${h2},100%,58%,0.75)`);
+    r.style.setProperty('--side-glow', `hsla(${h2},100%,58%,0.75)`);
+  } else if (sm.id === 0x28) {
+    const h = (t * 50) % 360;
+    const col = `hsl(${h},100%,60%)`;
+    l.style.opacity = '1'; r.style.opacity = '1';
+    l.style.background = col; r.style.background = col;
+    l.style.setProperty('--side-glow', `hsla(${h},100%,58%,0.8)`);
+    r.style.setProperty('--side-glow', `hsla(${h},100%,58%,0.8)`);
+  } else {
+    l.style.opacity = '1'; r.style.opacity = '1';
+    l.style.background = sm.color; r.style.background = sm.color;
+    l.style.setProperty('--side-glow', sm.color);
+    r.style.setProperty('--side-glow', sm.color);
+  }
 }
 
 // ==================== 6. DỰNG CÁC CONTROL UI ====================
 function buildControls() {
+  // 12 Live Studio FX Effects
+  const fxg = document.getElementById('fxGrid');
+  LIVE_FX_LIST.forEach(fx => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'fx-chip' + (state.fx.enabled && state.fx.effect === fx.id ? ' active' : '');
+    b.dataset.fx = fx.id;
+    b.innerHTML = `<div class="fx-bar" style="background:${fx.grad}"></div><div class="fx-name">${fx.name}</div><div class="fx-sub">${fx.sub}</div>${fx.badge ? `<span class="fx-badge">${fx.badge}</span>` : ''}`;
+    b.addEventListener('click', () => {
+      state.fx.effect = fx.id;
+      state.fx.enabled = true;
+      state.fx.brightness = state.light.brightness || 5;
+      state.fx.boost = !!state.light.boost;
+      state.music.enabled = false;
+      state.pro.ambilight_enabled = false;
+      state.stageView = 'live';
+      syncStageViewBtns();
+      syncMusicBtn();
+      document.getElementById('chkAmbilight').checked = false;
+      syncFxUI();
+      sendFx();
+    });
+    fxg.appendChild(b);
+  });
+
+  // 10 Side Light Bar Modes (LED chạy dọc 2 bên)
+  const slg = document.getElementById('sideLightGrid');
+  SIDE_LIGHT_MODES.forEach(sm => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'side-chip' + (state.sideLight === sm.id ? ' active' : '');
+    b.dataset.side = sm.id;
+    b.innerHTML = `<span class="side-dot" style="background:${sm.swatch}"></span><span>${sm.name}</span>`;
+    b.addEventListener('click', () => {
+      state.sideLight = sm.id;
+      syncSideLightUI();
+      apiPost('/api/side-light', { mode: sm.id });
+    });
+    slg.appendChild(b);
+  });
+
   // 20 Lighting Modes
   const mg = document.getElementById('modeGrid');
   LIGHT_MODES.forEach(m => {
@@ -495,6 +626,7 @@ function syncLightUI() {
   document.getElementById('mainColorPicker').value = hex;
   document.getElementById('hexColorVal').textContent = hex.toUpperCase();
   document.getElementById('chkColorful').checked = !!state.light.colorful;
+  document.getElementById('chkBrightBoost').checked = !!state.light.boost;
   document.getElementById('rngBrightness').value = state.light.brightness;
   document.getElementById('valBrightness').textContent = `${state.light.brightness} / 5`;
   document.getElementById('rngSpeed').value = state.light.speed;
@@ -502,6 +634,32 @@ function syncLightUI() {
   document.querySelectorAll('#dirGroup .seg-btn').forEach(el => {
     el.classList.toggle('active', Number(el.dataset.dir) === state.light.direction);
   });
+  syncFxUI();
+  syncSideLightUI();
+}
+
+function syncFxUI() {
+  document.querySelectorAll('#fxGrid .fx-chip').forEach(el => {
+    el.classList.toggle('active', state.fx.enabled && el.dataset.fx === state.fx.effect);
+  });
+  const cur = LIVE_FX_LIST.find(x => x.id === state.fx.effect);
+  document.getElementById('fxActiveTag').textContent = state.fx.enabled ? (cur ? cur.name : state.fx.effect) : 'Đang tắt';
+  const btn = document.getElementById('btnToggleFx');
+  btn.textContent = state.fx.enabled ? 'Dừng Live FX' : 'Bật Live FX';
+  btn.classList.toggle('btn-primary', state.fx.enabled);
+  btn.classList.toggle('btn-accent', !state.fx.enabled);
+  document.getElementById('fxPrimaryColor').value = rgbToHex(state.fx.primary[0], state.fx.primary[1], state.fx.primary[2]);
+  document.getElementById('fxSecondaryColor').value = rgbToHex(state.fx.secondary[0], state.fx.secondary[1], state.fx.secondary[2]);
+  document.getElementById('rngFxSpeed').value = state.fx.speed;
+  document.getElementById('valFxSpeed').textContent = `${state.fx.speed} / 5`;
+}
+
+function syncSideLightUI() {
+  document.querySelectorAll('#sideLightGrid .side-chip').forEach(el => {
+    el.classList.toggle('active', Number(el.dataset.side) === state.sideLight);
+  });
+  const cur = SIDE_LIGHT_MODES.find(x => x.id === state.sideLight);
+  document.getElementById('sideLightTag').textContent = cur ? cur.name : 'Chảy dọc RGB';
 }
 
 function syncStageViewBtns() {
@@ -596,8 +754,10 @@ let lightDebounce = null;
 function sendLight(immediate = false) {
   const fn = () => {
     state.music.enabled = false;
+    state.fx.enabled = false;
     state.pro.ambilight_enabled = false;
     syncMusicBtn();
+    syncFxUI();
     document.getElementById('chkAmbilight').checked = false;
     apiPost('/api/light', state.light);
   };
@@ -606,14 +766,19 @@ function sendLight(immediate = false) {
   else lightDebounce = setTimeout(fn, 90);
 }
 
+function sendFx(extra = {}) {
+  apiPost('/api/fx', { ...state.fx, ...extra });
+}
+
 function uploadPerKey() {
   const keys = M75_KEYS.map(k => {
     const [r, g, b] = state.perKey[k.idx] || [0, 0, 0];
     return { idx: k.idx, r, g, b };
   });
+  state.fx.enabled = false;
   state.light.mode = 0x80;
   syncLightUI();
-  apiPost('/api/user-light', { brightness: state.light.brightness, keys });
+  apiPost('/api/user-light', { brightness: state.light.brightness, boost: !!state.light.boost, keys });
 }
 
 function sendMusic() {
@@ -679,10 +844,55 @@ function bindEvents() {
     state.light.colorful = e.target.checked;
     sendLight();
   });
+  document.getElementById('chkBrightBoost').addEventListener('change', (e) => {
+    state.light.boost = e.target.checked;
+    state.fx.boost = e.target.checked;
+    if (state.fx.enabled) sendFx();
+    else sendLight();
+  });
   document.getElementById('rngBrightness').addEventListener('input', (e) => {
     state.light.brightness = Number(e.target.value);
+    state.fx.brightness = Math.max(1, state.light.brightness);
     syncLightUI();
-    sendLight();
+    if (state.fx.enabled) sendFx();
+    else sendLight();
+  });
+
+  // Live Studio FX controls
+  document.getElementById('btnToggleFx').addEventListener('click', () => {
+    state.fx.enabled = !state.fx.enabled;
+    if (state.fx.enabled) {
+      state.music.enabled = false;
+      state.pro.ambilight_enabled = false;
+      state.stageView = 'live';
+      syncStageViewBtns();
+      syncMusicBtn();
+      document.getElementById('chkAmbilight').checked = false;
+    }
+    syncFxUI();
+    sendFx();
+  });
+  document.getElementById('fxPrimaryColor').addEventListener('input', (e) => {
+    state.fx.primary = hexToRgb(e.target.value);
+    if (state.fx.enabled) sendFx();
+  });
+  document.getElementById('fxSecondaryColor').addEventListener('input', (e) => {
+    state.fx.secondary = hexToRgb(e.target.value);
+    if (state.fx.enabled) sendFx();
+  });
+  document.getElementById('rngFxSpeed').addEventListener('input', (e) => {
+    state.fx.speed = Number(e.target.value);
+    syncFxUI();
+    if (state.fx.enabled) sendFx();
+  });
+  document.getElementById('btnSaveStaticHeart').addEventListener('click', () => {
+    state.fx.enabled = false;
+    state.light.mode = 0x80;
+    M75_KEYS.forEach(k => {
+      state.perKey[k.idx] = HEART_KEYS_SET.has(k.idx) ? [...state.fx.secondary] : ECG_KEYS_SET.has(k.idx) ? [...state.fx.primary] : [0, 0, 0];
+    });
+    syncLightUI();
+    sendFx({ save_static: true, enabled: false });
   });
   document.getElementById('rngSpeed').addEventListener('input', (e) => {
     state.light.speed = Number(e.target.value);
@@ -1091,6 +1301,11 @@ function connectSSE() {
         if (d.ambilight_avg) state.ambilightAvg = d.ambilight_avg;
         if (d.active_window !== undefined) document.getElementById('statActiveWin').textContent = d.active_window || '—';
         if (d.matched_rule !== undefined) document.getElementById('statRuleMatch').textContent = d.matched_rule ? `Đang áp dụng: ${d.matched_rule}` : 'Auto-Profile: Sẵn sàng';
+        if (Array.isArray(d.fx_keys)) {
+          const map = {};
+          for (const item of d.fx_keys) map[item[0]] = [item[1], item[2], item[3]];
+          state.fxLiveKeys = map;
+        }
         if (d.mode && d.mode !== state.status.mode) pollStatus();
       } catch {}
     };
@@ -1121,6 +1336,8 @@ async function pollStatus() {
 function serializeState() {
   return {
     light: state.light,
+    sideLight: state.sideLight,
+    fx: { ...state.fx, enabled: false },
     perKey: state.perKey,
     music: { ...state.music, enabled: false },
     keymapTop: state.keymapTop,
@@ -1134,6 +1351,8 @@ function serializeState() {
 function applyLoadedState(s) {
   if (!s || typeof s !== 'object') return;
   if (s.light) Object.assign(state.light, s.light);
+  if (typeof s.sideLight === 'number') state.sideLight = s.sideLight;
+  if (s.fx) Object.assign(state.fx, s.fx, { enabled: false });
   if (s.perKey) state.perKey = s.perKey;
   if (s.music) Object.assign(state.music, s.music, { enabled: false });
   if (s.keymapTop) state.keymapTop = s.keymapTop;

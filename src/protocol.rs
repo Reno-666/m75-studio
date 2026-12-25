@@ -124,6 +124,77 @@ pub fn pkt_24g_exit_music() -> [u8; 33] {
     finalize_24g(p)
 }
 
+/// Khuếch đại độ chói RGB giúp đèn LED đạt độ sáng rực rỡ nhất trong giới hạn PWM 5/5 của phần cứng.
+pub fn boost_rgb(r: u8, g: u8, b: u8, enabled: bool) -> (u8, u8, u8) {
+    if !enabled {
+        return (r, g, b);
+    }
+    let max_c = r.max(g).max(b);
+    if max_c == 0 {
+        return (0, 0, 0);
+    }
+    let scale = 255.0 / (max_c as f32);
+    let lift = |v: u8| -> u8 {
+        let norm = ((v as f32) * scale / 255.0).clamp(0.0, 1.0);
+        // Gamma lift 0.78 giúp màu phụ sáng rõ hơn mà không làm bệt sang trắng
+        let boosted = norm.powf(0.78) * 255.0;
+        boosted.round().clamp(0.0, 255.0) as u8
+    };
+    (lift(r), lift(g), lift(b))
+}
+
+/// Gói 2.4GHz chỉnh LED viền 2 bên sườn (Side Light Bar): mode 0x20..=0x29 (khớp 0x435011)
+pub fn pkt_24g_side_light(mode: u8) -> [u8; 33] {
+    let mut p = [0u8; 33];
+    p[1] = 0x05;
+    p[2] = 0x01;
+    p[3] = 0x00;
+    p[4] = mode.clamp(0x20, 0x29);
+    p[18] = 0xAA;
+    p[19] = 0x55;
+    finalize_24g(p)
+}
+
+/// Gói 2.4GHz chuyển sang chế độ User Light (0x80) 1 lần duy nhất trước khi stream khung hình FX
+pub fn pkt_24g_user_light_mode(brightness: u8) -> [u8; 33] {
+    let mut mode_pkt = [0u8; 33];
+    mode_pkt[1] = 0x05;
+    mode_pkt[2] = 0x10;
+    mode_pkt[3] = 0x00;
+    mode_pkt[4] = 0x80;
+    mode_pkt[13] = brightness.min(5);
+    mode_pkt[18] = 0xAA;
+    mode_pkt[19] = 0x55;
+    finalize_24g(mode_pkt)
+}
+
+/// Chỉ gửi các chunk 0x14 có dữ liệu thay đổi so với khung trước (+ chunk 20 chốt AA 55) để mượt trên 2.4GHz
+pub fn pkts_24g_user_light_delta(prev: Option<&[u8; 576]>, next: &[u8; 576]) -> Vec<[u8; 33]> {
+    let mut out = Vec::with_capacity(21);
+    let mut any_changed = prev.is_none();
+    for i in 0..21usize {
+        let len = if i == 20 { 16 } else { 28 };
+        let start = i * 28;
+        let slice = &next[start..start + len];
+        let changed = match prev {
+            Some(p) => &p[start..start + len] != slice,
+            None => true,
+        };
+        if changed {
+            any_changed = true;
+        }
+        if changed || (i == 20 && any_changed) {
+            let mut pkt = [0u8; 33];
+            pkt[1] = 0x14;
+            pkt[2] = len as u8;
+            pkt[3] = i as u8;
+            pkt[4..4 + len].copy_from_slice(slice);
+            out.push(finalize_24g(pkt));
+        }
+    }
+    out
+}
+
 pub fn pkt_24g_light(cfg: LightConfig) -> [u8; 33] {
     let mut p = [0u8; 33];
     p[1] = 0x05;
@@ -421,6 +492,23 @@ pub fn usb_realtime_rgb_sequence(colors: &[(u8, u8, u8, u8)]) -> Vec<[u8; 65]> {
     out
 }
 
+/// Chuỗi gói USB Feature Report chỉnh LED viền 2 bên sườn (khớp disassembly 0x4346b0)
+pub fn usb_side_light_sequence(mode: u8) -> Vec<([u8; 65], bool)> {
+    let mut setup = usb_feat(0x04, 0x13);
+    setup[9] = 0x01;
+    let mut data = [0u8; 65];
+    data[1] = mode.clamp(0x20, 0x29);
+    data[15] = 0xAA;
+    data[16] = 0x55;
+    vec![
+        (usb_feat(0x04, 0x18), true),
+        (setup, true),
+        (data, false),
+        (usb_feat(0x04, 0x02), true),
+        (usb_feat(0x04, 0xF0), false),
+    ]
+}
+
 pub fn usb_user_light_sequence(brightness: u8, colors: &[(u8, u8, u8, u8)]) -> Vec<([u8; 65], bool)> {
     let mut seq = usb_light_sequence(LightConfig {
         mode: 0x80,
@@ -540,5 +628,33 @@ mod tests {
         assert_eq!(&p[1..8], &[0x03, 0x04, 56, 0x02, 0x01, 0x06, 0x00]);
         let p_fn = pkt_24g_single_key(true, 1, &KeyAction::Media { usage_lo: 0xCD, usage_hi: 0x00 });
         assert_eq!(&p_fn[1..8], &[0x0D, 0x04, 1, 0x03, 0xCD, 0x00, 0x00]);
+    }
+
+    #[test]
+    fn test_side_light_24g_and_usb() {
+        let p = pkt_24g_side_light(0x20);
+        assert_eq!(&p[1..5], &[0x05, 0x01, 0x00, 0x20]);
+        assert_eq!(&p[18..20], &[0xAA, 0x55]);
+        let expected_sum: u8 = (p[0..32].iter().map(|&x| x as u32).sum::<u32>() & 0xFF) as u8;
+        assert_eq!(p[32], expected_sum);
+
+        let seq = usb_side_light_sequence(0x28);
+        assert_eq!(seq.len(), 5);
+        assert_eq!(seq[2].0[1], 0x28);
+        assert_eq!(&seq[2].0[15..17], &[0xAA, 0x55]);
+    }
+
+    #[test]
+    fn test_user_light_delta_and_boost() {
+        let b1 = build_user_light_buffer(&[(55, 120, 0, 200)]);
+        let b2 = build_user_light_buffer(&[(55, 120, 0, 200), (60, 255, 0, 20)]);
+        let pkts = pkts_24g_user_light_delta(Some(&b1), &b2);
+        // Chỉ gửi chunk chứa key 60 + chunk 20 (AA 55) => 2 gói thay vì 21!
+        assert_eq!(pkts.len(), 2);
+        assert_eq!(pkts.last().unwrap()[3], 20);
+
+        let (r, g, b) = boost_rgb(124, 58, 237, true);
+        assert_eq!(b, 255);
+        assert!(r > 124 && g > 58);
     }
 }

@@ -1,20 +1,27 @@
 // Mở cửa sổ Desktop native bằng GTK3 + WebKit2GTK (qua dlopen động -> không gãy khi distro thiếu lib, tự fallback trình duyệt).
+// Gắn icon ứng dụng & app_id chuẩn ("m75-studio") để KDE Plasma / GNOME / Wayland / X11 hiển thị đúng icon trên Taskbar & góc cửa sổ.
 
 use std::ffi::{c_char, c_int, c_void, CString};
+use std::fs;
+use std::path::PathBuf;
 use std::process::Command;
 
 const RTLD_LAZY: c_int = 1;
 const RTLD_GLOBAL: c_int = 0x100;
+const EMBED_ICON_SVG: &str = include_str!("../web/icon.svg");
 
 extern "C" {
     fn dlopen(filename: *const c_char, flag: c_int) -> *mut c_void;
     fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
 }
 
+type FnGSetStr = unsafe extern "C" fn(*const c_char);
 type FnGtkInitCheck = unsafe extern "C" fn(*mut c_int, *mut *mut *mut c_char) -> c_int;
 type FnGtkWindowNew = unsafe extern "C" fn(c_int) -> *mut c_void;
 type FnGtkWindowSetTitle = unsafe extern "C" fn(*mut c_void, *const c_char);
 type FnGtkWindowSetDefaultSize = unsafe extern "C" fn(*mut c_void, c_int, c_int);
+type FnGtkWindowSetDefaultIconName = unsafe extern "C" fn(*const c_char);
+type FnGtkWindowSetIconFromFile = unsafe extern "C" fn(*mut c_void, *const c_char, *mut *mut c_void) -> c_int;
 type FnGtkContainerAdd = unsafe extern "C" fn(*mut c_void, *mut c_void);
 type FnGtkWidgetShowAll = unsafe extern "C" fn(*mut c_void);
 type FnGtkMain = unsafe extern "C" fn();
@@ -38,6 +45,27 @@ struct GdkRgba {
     green: f64,
     blue: f64,
     alpha: f64,
+}
+
+fn resolve_icon_path() -> Option<PathBuf> {
+    if let Ok(home) = std::env::var("HOME") {
+        let candidates = [
+            PathBuf::from(&home).join(".local/share/m75-studio/m75-studio.png"),
+            PathBuf::from(&home).join(".local/share/icons/hicolor/256x256/apps/m75-studio.png"),
+            PathBuf::from(&home).join(".local/share/icons/hicolor/scalable/apps/m75-studio.svg"),
+        ];
+        for p in candidates {
+            if p.is_file() {
+                return Some(p);
+            }
+        }
+    }
+    // Fallback trích xuất SVG nhúng sẵn ra /tmp để luôn có icon ngay cả khi chạy AppImage di động
+    let tmp = PathBuf::from("/tmp/m75-studio-icon.svg");
+    if !tmp.is_file() {
+        let _ = fs::write(&tmp, EMBED_ICON_SVG.as_bytes());
+    }
+    if tmp.is_file() { Some(tmp) } else { None }
 }
 
 /// Khởi chạy cửa sổ Desktop native; trả về true nếu đã chạy xong GTK main loop.
@@ -64,6 +92,18 @@ pub fn open_native_window(url: &str, title: &str) -> bool {
             }};
         }
 
+        // Đặt prgname = "m75-studio" TRƯỚC gtk_init_check để Wayland app_id & X11 WM_CLASS khớp 100% với m75-studio.desktop
+        let set_prg_ptr = dlsym(gtk, b"g_set_prgname\0".as_ptr() as *const c_char);
+        if !set_prg_ptr.is_null() {
+            let set_prg: FnGSetStr = std::mem::transmute(set_prg_ptr);
+            set_prg(b"m75-studio\0".as_ptr() as *const c_char);
+        }
+        let set_app_ptr = dlsym(gtk, b"g_set_application_name\0".as_ptr() as *const c_char);
+        if !set_app_ptr.is_null() {
+            let set_app: FnGSetStr = std::mem::transmute(set_app_ptr);
+            set_app(b"M75 Studio\0".as_ptr() as *const c_char);
+        }
+
         let gtk_init_check = sym!(gtk, "gtk_init_check", FnGtkInitCheck);
         let gtk_window_new = sym!(gtk, "gtk_window_new", FnGtkWindowNew);
         let gtk_window_set_title = sym!(gtk, "gtk_window_set_title", FnGtkWindowSetTitle);
@@ -82,6 +122,12 @@ pub fn open_native_window(url: &str, title: &str) -> bool {
             return false;
         }
 
+        let def_icon_ptr = dlsym(gtk, b"gtk_window_set_default_icon_name\0".as_ptr() as *const c_char);
+        if !def_icon_ptr.is_null() {
+            let def_icon: FnGtkWindowSetDefaultIconName = std::mem::transmute(def_icon_ptr);
+            def_icon(b"m75-studio\0".as_ptr() as *const c_char);
+        }
+
         let win = gtk_window_new(0); // GTK_WINDOW_TOPLEVEL
         if win.is_null() {
             return false;
@@ -89,7 +135,17 @@ pub fn open_native_window(url: &str, title: &str) -> bool {
         let c_title = CString::new(title).unwrap();
         let c_url = CString::new(url).unwrap();
         gtk_window_set_title(win, c_title.as_ptr());
-        gtk_window_set_default_size(win, 1280, 820);
+        gtk_window_set_default_size(win, 1280, 840);
+
+        if let Some(icon_path) = resolve_icon_path() {
+            let set_icon_ptr = dlsym(gtk, b"gtk_window_set_icon_from_file\0".as_ptr() as *const c_char);
+            if !set_icon_ptr.is_null() {
+                if let Ok(c_icon) = CString::new(icon_path.to_string_lossy().as_bytes()) {
+                    let set_icon: FnGtkWindowSetIconFromFile = std::mem::transmute(set_icon_ptr);
+                    let _ = set_icon(win, c_icon.as_ptr(), std::ptr::null_mut());
+                }
+            }
+        }
 
         let view = webkit_new();
         if view.is_null() {

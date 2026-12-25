@@ -1,4 +1,4 @@
-name: Build & Release M75 Studio (AppImage + Android APK)
+name: Build & Release M75 Studio (Linux AppImage)
 
 on:
   push:
@@ -50,39 +50,16 @@ jobs:
             dist/M75-Studio-x86_64.AppImage
             dist/m75-studio-linux-x86_64
 
-  build-android:
-    name: Build Android Native APK
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout mã nguồn
-        uses: actions/checkout@v4
-
-      - name: Thiết lập JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Biên dịch & ký M75-Studio-Android.apk
-        run: |
-          bash scripts/build-apk.sh
-
-      - name: Upload artifact Android APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: android-artifacts
-          path: dist/M75-Studio-Android.apk
-
   release:
-    name: Phát hành GitHub Release
-    needs: [ build-linux, build-android ]
+    name: Phát hành GitHub Release (Linux)
+    needs: [ build-linux ]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout mã nguồn
         uses: actions/checkout@v4
 
-      - name: Tải toàn bộ artifacts
+      - name: Tải artifacts Linux
         uses: actions/download-artifact@v4
         with:
           path: release-files
@@ -91,7 +68,7 @@ jobs:
       - name: Tạo SHA256SUMS.txt
         run: |
           cd release-files
-          sha256sum M75-Studio-x86_64.AppImage M75-Studio-Android.apk m75-studio-linux-x86_64 > SHA256SUMS.txt
+          sha256sum M75-Studio-x86_64.AppImage m75-studio-linux-x86_64 > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Tạo / cập nhật GitHub Release
@@ -100,16 +77,21 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           NOTES=$(cat <<'EOF'
-          ## M75 Studio — Phần mềm điều khiển XINMENG M75 trên Linux & Điện thoại
+          ## M75 Studio — Phần mềm điều khiển XINMENG M75 trên Linux
 
-          ### Cài đặt nhanh 1 dòng trên Linux
+          ### Cài đặt / cập nhật nhanh 1 dòng trên Linux
           ```bash
           curl -fsSL https://raw.githubusercontent.com/Reno-666/m75-studio/main/install.sh | bash
           ```
 
+          ### Có gì mới ở bản phát hành này
+          - **Live Studio FX (12 hiệu ứng hoạt ảnh mới)**: Nổi bật với hiệu ứng **Dòng tia tím ECG chạy vào Trái Tim Đỏ bừng sáng đập 2 nhịp**, Bắc Cực Quang, Mưa Ma Trận, Lửa Trại, Pháo Hoa, Sao Băng, Sóng Quét Cyberpunk, Thiên Hà, Giọt Nước, Hoa Anh Đào, Hyper Strobe, Cầu Vồng 3D (chạy mượt trên cả 2.4GHz bằng Delta-Chunk lẫn USB RAM).
+          - **Mở khóa LED Viền Chạy Dọc 2 Bên (Side Light Bar)**: 10 chế độ chuẩn phần cứng cho 2 dải LED hông bàn phím + mô phỏng 3D trực quan.
+          - **Tăng cường độ chói tối đa (Luminance Boost)**: Tối ưu đỉnh màu RGB lên 255 ở mức độ sáng phần cứng 5/5.
+          - **Sửa triệt để biểu tượng ứng dụng (Icon)** cho KDE Plasma / GNOME / Taskbar & cửa sổ GTK3.
+
           ### Tệp phát hành đính kèm
-          - **`M75-Studio-x86_64.AppImage`** — Ứng dụng Linux chạy ngay không cần cài phụ thuộc (hỗ trợ mọi distro x86_64 từ glibc 2.35+).
-          - **`M75-Studio-Android.apk`** — Ứng dụng Android Native hỗ trợ cắm trực tiếp bàn phím/dongle 2.4G qua cáp USB-C OTG, nhận diện Bluetooth & pin, thu Micro nhảy theo nhạc, và kết nối LAN PC Bridge.
+          - **`M75-Studio-x86_64.AppImage`** — Ứng dụng Linux chạy ngay không cần cài phụ thuộc (glibc 2.35+).
           - **`m75-studio-linux-x86_64`** — Binary Rust thuần (~700 KB) siêu nhẹ.
           - **`SHA256SUMS.txt`** — Mã kiểm tra toàn vẹn tệp.
           EOF
@@ -117,13 +99,11 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" \
               release-files/M75-Studio-x86_64.AppImage \
-              release-files/M75-Studio-Android.apk \
               release-files/m75-studio-linux-x86_64 \
               release-files/SHA256SUMS.txt --clobber
           else
             gh release create "$TAG" \
               release-files/M75-Studio-x86_64.AppImage \
-              release-files/M75-Studio-Android.apk \
               release-files/m75-studio-linux-x86_64 \
               release-files/SHA256SUMS.txt \
               --title "M75 Studio $TAG" \

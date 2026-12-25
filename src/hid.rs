@@ -275,6 +275,61 @@ impl M75Device {
         }
     }
 
+    pub fn apply_side_light(&mut self, mode: u8) -> Result<(), String> {
+        match self.status.mode {
+            ConnMode::Wireless24G => {
+                let p = protocol::pkt_24g_side_light(mode);
+                self.send_24g(&p, true)?;
+                Ok(())
+            }
+            ConnMode::UsbWired => {
+                for (pkt, ack) in protocol::usb_side_light_sequence(mode) {
+                    self.send_usb_feature(&pkt, ack, 25)?;
+                }
+                Ok(())
+            }
+            ConnMode::Bluetooth => Err("Cần kết nối USB hoặc 2.4GHz để chỉnh LED viền 2 bên".into()),
+            ConnMode::Disconnected => Err("Chưa phát hiện bàn phím XINMENG M75".into()),
+        }
+    }
+
+    pub fn begin_fx_24g(&mut self, brightness: u8) -> Result<(), String> {
+        if self.status.mode == ConnMode::Wireless24G {
+            let p = protocol::pkt_24g_user_light_mode(brightness);
+            self.send_24g(&p, true)?;
+        }
+        Ok(())
+    }
+
+    /// Gửi 1 khung hình Live Studio FX (USB dùng RAM 04 20; 2.4GHz dùng Delta Chunk 0x14 tối ưu băng thông)
+    pub fn send_fx_frame(&mut self, prev_buf: &mut Option<[u8; 576]>, colors: &[(u8, u8, u8, u8)]) -> Result<(), String> {
+        match self.status.mode {
+            ConnMode::UsbWired => {
+                for pkt in protocol::usb_realtime_rgb_sequence(colors) {
+                    self.send_usb_feature(&pkt, false, 2)?;
+                }
+                Ok(())
+            }
+            ConnMode::Wireless24G => {
+                let next = protocol::build_user_light_buffer(colors);
+                let pkts = protocol::pkts_24g_user_light_delta(prev_buf.as_ref(), &next);
+                if pkts.is_empty() {
+                    return Ok(());
+                }
+                let last_idx = pkts.len() - 1;
+                for (i, p) in pkts.iter().enumerate() {
+                    self.send_24g(p, i == last_idx)?;
+                    if i != last_idx {
+                        thread::sleep(Duration::from_millis(2));
+                    }
+                }
+                *prev_buf = Some(next);
+                Ok(())
+            }
+            _ => Ok(()),
+        }
+    }
+
     pub fn apply_user_light(&mut self, brightness: u8, colors: &[(u8, u8, u8, u8)]) -> Result<(), String> {
         match self.status.mode {
             ConnMode::Wireless24G => {

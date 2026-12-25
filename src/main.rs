@@ -1,5 +1,6 @@
 mod ambilight;
 mod audio;
+mod fx_engine;
 mod hid;
 mod json_mini;
 mod keymap_data;
@@ -14,6 +15,7 @@ use std::time::Duration;
 
 use crate::ambilight::ProEngine;
 use crate::audio::MusicEngine;
+use crate::fx_engine::FxEngine;
 use crate::hid::M75Device;
 use crate::server::{start_server, AppContext};
 
@@ -35,7 +37,7 @@ fn main() {
                 i += 1;
             }
             "--help" | "-h" => {
-                println!("M75 Studio v1.0.1 — XINMENG M75 Configurator & Pro RGB Studio");
+                println!("M75 Studio v1.1.0 — XINMENG M75 Configurator & Pro RGB Studio");
                 println!("Cách dùng: m75-studio [--port 17575] [--headless] [--browser] [--local-only]");
                 return;
             }
@@ -63,10 +65,13 @@ fn main() {
     let music = Arc::new(MusicEngine::new());
     music.start(device.clone());
 
+    let fx = Arc::new(FxEngine::new());
+    fx.start(device.clone());
+
     let pro = Arc::new(ProEngine::new());
     pro.start(device.clone());
 
-    let ctx = Arc::new(AppContext::new(device, music, pro, port));
+    let ctx = Arc::new(AppContext::new(device, music, fx, pro, port));
     let bind = if local_only {
         format!("127.0.0.1:{}", port)
     } else {

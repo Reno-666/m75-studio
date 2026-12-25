@@ -66,8 +66,11 @@ chmod +x M75-Studio-x86_64.AppImage
 - **Trình quản lý & ghi Macro**: Ghi lại chuỗi nhấn/nhả phím kèm độ trễ chính xác từng mili-giây và nạp thẳng vào bộ nhớ Flash của bàn phím.
 - **Cài đặt hệ thống & Bảo trì**: Khóa phím Win, chặn Alt+F4, chặn Alt+Tab, đổi chế độ Fn Toggle, thời gian tự ngủ (Sleep Time), **Debounce Level 1–5** (giảm độ trễ nhấn phím) và **Khôi phục cài đặt gốc (Factory Reset)**.
 
-### 2. Tính năng Pro Studio cao cấp (chỉ có trên dòng bàn phím flagship)
-- **8+ Preset Per-Key 1 chạm**: Cyberpunk 2077, FPS Pro WASD, MOBA QWER, Synthwave Sunset, Sakura Blossom, Matrix Code, Dev IDE Shortcuts, Nordic Ice.
+### 2. Tính năng Pro Studio & Live Studio FX độc quyền
+- **12 Hiệu ứng Hoạt Ảnh Live Studio FX (2.4GHz & USB)**: Nổi bật với **Nhịp tim Tím → Trái Tim Đỏ (ECG Heartbeat)**, Bắc Cực Quang, Mưa Ma Trận, Lửa Trại, Pháo Hoa Đêm, Mưa Sao Băng, Sóng Quét Cyberpunk, Vòng Xoáy Thiên Hà, Giọt Nước Đại Dương, Hoa Anh Đào Rơi, Siêu Xe Hyper Strobe, và Cầu Vồng Lăng Kính 3D (kèm nút lưu cứng hình Trái tim vào bộ nhớ phím).
+- **Mở khóa LED Viền 2 Bên (Side Light Bar)**: Điều khiển trực tiếp 2 dải đèn chạy dọc 2 bên hông bàn phím M75 với 10 chế độ chuẩn firmware (tính năng ẩn ngay cả app Windows cũng ẩn đi).
+- **Tăng cường độ chói tối đa (Luminance Boost)**: Tối ưu đỉnh cường độ RGB lên mức 255 ở trần PWM phần cứng 5/5.
+- **9 Preset Per-Key 1 chạm**: Nhịp tim Tím-Đỏ, Cyberpunk 2077, FPS Pro WASD, MOBA QWER, Synthwave Sunset, Sakura Blossom, Matrix Code, Dev IDE Shortcuts, Nordic Ice.
 - **Ambilight — Đồng bộ màu màn hình**: Lấy mẫu màu màn hình X11 theo lưới `15×6` theo thời gian thực và chiếu đồng bộ lên từng phím M75 (hỗ trợ chỉnh độ bão hòa & độ sáng).
 - **WPM Reactive Glow**: Màu đèn bàn phím tự chuyển đổi theo tốc độ gõ thực tế của bạn (từ xanh dịu → tím → đỏ rực khi đạt tốc độ cao).
 - **Smart App Auto-Profile**: Tự động phát hiện cửa sổ đang mở trên Linux (`xdotool` / `hyprctl`) để tự chuyển preset LED theo từng ứng dụng (ví dụ: mở VS Code → Dev IDE, mở CS2/Valorant → FPS Pro).

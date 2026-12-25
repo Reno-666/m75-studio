@@ -11,10 +11,11 @@ use std::time::Duration;
 
 use crate::ambilight::ProEngine;
 use crate::audio::MusicEngine;
+use crate::fx_engine::{static_heartbeat_frame, FxEngine};
 use crate::hid::M75Device;
 use crate::json_mini::{self, Json};
 use crate::keymap_data::M75_KEYS;
-use crate::protocol::{KeyAction, LightConfig, MacroStep, SystemConfig};
+use crate::protocol::{boost_rgb, KeyAction, LightConfig, MacroStep, SystemConfig};
 
 // Nhúng trọn bộ tài sản UI vào binary để AppImage là 1 tệp thực thi hoàn toàn độc lập
 const INDEX_HTML: &str = include_str!("../web/index.html");
@@ -26,14 +27,16 @@ const ICON_SVG: &str = include_str!("../web/icon.svg");
 pub struct AppContext {
     pub device: Arc<Mutex<M75Device>>,
     pub music: Arc<MusicEngine>,
+    pub fx: Arc<FxEngine>,
     pub pro: Arc<ProEngine>,
     pub port: u16,
     pub state_path: PathBuf,
     pub saved_state: Mutex<String>,
+    pub side_light_mode: Mutex<u8>,
 }
 
 impl AppContext {
-    pub fn new(device: Arc<Mutex<M75Device>>, music: Arc<MusicEngine>, pro: Arc<ProEngine>, port: u16) -> Self {
+    pub fn new(device: Arc<Mutex<M75Device>>, music: Arc<MusicEngine>, fx: Arc<FxEngine>, pro: Arc<ProEngine>, port: u16) -> Self {
         let dir = config_dir();
         let _ = fs::create_dir_all(&dir);
         let state_path = dir.join("state.json");
@@ -41,10 +44,12 @@ impl AppContext {
         Self {
             device,
             music,
+            fx,
             pro,
             port,
             state_path,
             saved_state: Mutex::new(saved),
+            side_light_mode: Mutex::new(0x20),
         }
     }
 }
@@ -173,6 +178,8 @@ fn handle_client(mut stream: TcpStream, ctx: Arc<AppContext>) {
             write_json(&mut stream, "200 OK", &status_json);
         }
         ("POST", "/api/light") => handle_light(&mut stream, &ctx, &body_str),
+        ("POST", "/api/side-light") => handle_side_light(&mut stream, &ctx, &body_str),
+        ("POST", "/api/fx") => handle_fx(&mut stream, &ctx, &body_str),
         ("POST", "/api/user-light") => handle_user_light(&mut stream, &ctx, &body_str),
         ("POST", "/api/music") => handle_music(&mut stream, &ctx, &body_str),
         ("POST", "/api/keymap/single") => handle_keymap_single(&mut stream, &ctx, &body_str),
@@ -182,6 +189,7 @@ fn handle_client(mut stream: TcpStream, ctx: Arc<AppContext>) {
         ("POST", "/api/pro") => handle_pro(&mut stream, &ctx, &body_str),
         ("POST", "/api/reset") => {
             ctx.music.config.lock().unwrap().enabled = false;
+            ctx.fx.config.lock().unwrap().enabled = false;
             ctx.pro.config.lock().unwrap().ambilight_enabled = false;
             let res = ctx.device.lock().unwrap().factory_reset();
             match res {
@@ -197,8 +205,10 @@ fn handle_client(mut stream: TcpStream, ctx: Arc<AppContext>) {
 fn build_status_json(ctx: &AppContext) -> Json {
     let st = ctx.device.lock().unwrap().status.clone();
     let mc = ctx.music.config.lock().unwrap().clone();
+    let fc = ctx.fx.config.lock().unwrap().clone();
     let pc = ctx.pro.config.lock().unwrap().clone();
     let pt = ctx.pro.telemetry.lock().unwrap().clone();
+    let side_mode = *ctx.side_light_mode.lock().unwrap();
     let lan_ip = get_lan_ip();
 
     let mut m = BTreeMap::new();
@@ -213,6 +223,9 @@ fn build_status_json(ctx: &AppContext) -> Json {
     m.insert("bt_hint".into(), Json::Bool(st.bt_hint));
     m.insert("last_error".into(), Json::Str(st.last_error));
     m.insert("music_enabled".into(), Json::Bool(mc.enabled));
+    m.insert("fx_enabled".into(), Json::Bool(fc.enabled));
+    m.insert("fx_effect".into(), Json::Str(fc.effect));
+    m.insert("side_light_mode".into(), Json::Num(side_mode as f64));
     m.insert("ambilight_enabled".into(), Json::Bool(pc.ambilight_enabled));
     m.insert("wpm_glow_enabled".into(), Json::Bool(pc.wpm_glow_enabled));
     m.insert("auto_profile_enabled".into(), Json::Bool(pc.auto_profile_enabled));
@@ -220,7 +233,7 @@ fn build_status_json(ctx: &AppContext) -> Json {
     m.insert("battery_guard_triggered".into(), Json::Bool(pt.battery_guard_triggered));
     m.insert("active_window".into(), Json::Str(pt.active_window));
     m.insert("lan_url".into(), Json::Str(format!("http://{}:{}", lan_ip, ctx.port)));
-    m.insert("version".into(), Json::Str("1.0.1".into()));
+    m.insert("version".into(), Json::Str("1.1.0".into()));
     Json::Obj(m)
 }
 
@@ -229,15 +242,22 @@ fn handle_light(stream: &mut TcpStream, ctx: &AppContext, body: &str) {
         Ok(v) => v,
         Err(e) => return write_err(stream, &e),
     };
-    // Tắt nhạc / ambilight khi chuyển sang chế độ đèn tĩnh/built-in
+    // Tắt nhạc / Live FX / ambilight khi chuyển sang chế độ đèn tích hợp
     ctx.music.config.lock().unwrap().enabled = false;
+    ctx.fx.config.lock().unwrap().enabled = false;
     ctx.pro.config.lock().unwrap().ambilight_enabled = false;
+
+    let boost = j.get("boost").and_then(Json::as_bool).unwrap_or(false);
+    let raw_r = j.get("r").and_then(Json::as_u8).unwrap_or(124);
+    let raw_g = j.get("g").and_then(Json::as_u8).unwrap_or(58);
+    let raw_b = j.get("b").and_then(Json::as_u8).unwrap_or(237);
+    let (r, g, b) = boost_rgb(raw_r, raw_g, raw_b, boost);
 
     let cfg = LightConfig {
         mode: j.get("mode").and_then(Json::as_u8).unwrap_or(11),
-        r: j.get("r").and_then(Json::as_u8).unwrap_or(124),
-        g: j.get("g").and_then(Json::as_u8).unwrap_or(58),
-        b: j.get("b").and_then(Json::as_u8).unwrap_or(237),
+        r,
+        g,
+        b,
         colorful: j.get("colorful").and_then(Json::as_bool).unwrap_or(false),
         brightness: j.get("brightness").and_then(Json::as_u8).unwrap_or(5),
         speed: j.get("speed").and_then(Json::as_u8).unwrap_or(3),
@@ -249,15 +269,81 @@ fn handle_light(stream: &mut TcpStream, ctx: &AppContext, body: &str) {
     }
 }
 
+fn handle_side_light(stream: &mut TcpStream, ctx: &AppContext, body: &str) {
+    let j = match json_mini::parse(body) {
+        Ok(v) => v,
+        Err(e) => return write_err(stream, &e),
+    };
+    let mode = j.get("mode").and_then(Json::as_u8).unwrap_or(0x20).clamp(0x20, 0x29);
+    *ctx.side_light_mode.lock().unwrap() = mode;
+    match ctx.device.lock().unwrap().apply_side_light(mode) {
+        Ok(()) => write_ok(stream, "Đã cập nhật LED viền 2 bên"),
+        Err(e) => write_err(stream, &e),
+    }
+}
+
+fn handle_fx(stream: &mut TcpStream, ctx: &AppContext, body: &str) {
+    let j = match json_mini::parse(body) {
+        Ok(v) => v,
+        Err(e) => return write_err(stream, &e),
+    };
+    let save_static = j.get("save_static").and_then(Json::as_bool).unwrap_or(false);
+    let mut fc = ctx.fx.config.lock().unwrap().clone();
+    if let Some(v) = j.get("enabled").and_then(Json::as_bool) { fc.enabled = v; }
+    if let Some(v) = j.get("effect").and_then(Json::as_str) { fc.effect = v.into(); }
+    if let Some(v) = j.get("speed").and_then(Json::as_u8) { fc.speed = v.clamp(1, 5); }
+    if let Some(v) = j.get("brightness").and_then(Json::as_u8) { fc.brightness = v.clamp(1, 5); }
+    if let Some(v) = j.get("boost").and_then(Json::as_bool) { fc.boost = v; }
+    if let Some(arr) = j.get("primary").and_then(Json::as_arr) {
+        if arr.len() == 3 {
+            fc.primary = [
+                arr[0].as_u8().unwrap_or(230),
+                arr[1].as_u8().unwrap_or(0),
+                arr[2].as_u8().unwrap_or(255),
+            ];
+        }
+    }
+    if let Some(arr) = j.get("secondary").and_then(Json::as_arr) {
+        if arr.len() == 3 {
+            fc.secondary = [
+                arr[0].as_u8().unwrap_or(255),
+                arr[1].as_u8().unwrap_or(0),
+                arr[2].as_u8().unwrap_or(20),
+            ];
+        }
+    }
+
+    if save_static {
+        ctx.music.config.lock().unwrap().enabled = false;
+        ctx.pro.config.lock().unwrap().ambilight_enabled = false;
+        fc.enabled = false;
+        *ctx.fx.config.lock().unwrap() = fc.clone();
+        let keys = static_heartbeat_frame(fc.primary, fc.secondary, fc.boost);
+        return match ctx.device.lock().unwrap().apply_user_light(fc.brightness, &keys) {
+            Ok(()) => write_ok(stream, "Đã lưu cứng hình Nhịp tim Tím-Đỏ lên bộ nhớ M75"),
+            Err(e) => write_err(stream, &e),
+        };
+    }
+
+    if fc.enabled {
+        ctx.music.config.lock().unwrap().enabled = false;
+        ctx.pro.config.lock().unwrap().ambilight_enabled = false;
+    }
+    *ctx.fx.config.lock().unwrap() = fc.clone();
+    write_ok(stream, if fc.enabled { "Đã bật Live Studio FX" } else { "Đã tắt Live Studio FX" });
+}
+
 fn handle_user_light(stream: &mut TcpStream, ctx: &AppContext, body: &str) {
     let j = match json_mini::parse(body) {
         Ok(v) => v,
         Err(e) => return write_err(stream, &e),
     };
     ctx.music.config.lock().unwrap().enabled = false;
+    ctx.fx.config.lock().unwrap().enabled = false;
     ctx.pro.config.lock().unwrap().ambilight_enabled = false;
 
     let brightness = j.get("brightness").and_then(Json::as_u8).unwrap_or(5);
+    let boost = j.get("boost").and_then(Json::as_bool).unwrap_or(false);
     let mut colors = Vec::new();
     if let Some(arr) = j.get("keys").and_then(Json::as_arr) {
         for item in arr {
@@ -267,7 +353,8 @@ fn handle_user_light(stream: &mut TcpStream, ctx: &AppContext, body: &str) {
                 item.get("g").and_then(Json::as_u8),
                 item.get("b").and_then(Json::as_u8),
             ) {
-                colors.push((idx, r, g, b));
+                let (br, bg, bb) = boost_rgb(r, g, b, boost);
+                colors.push((idx, br, bg, bb));
             }
         }
     }
@@ -286,6 +373,7 @@ fn handle_music(stream: &mut TcpStream, ctx: &AppContext, body: &str) {
     if let Some(en) = j.get("enabled").and_then(Json::as_bool) {
         mc.enabled = en;
         if en {
+            ctx.fx.config.lock().unwrap().enabled = false;
             ctx.pro.config.lock().unwrap().ambilight_enabled = false;
         }
     }
@@ -421,7 +509,10 @@ fn handle_pro(stream: &mut TcpStream, ctx: &AppContext, body: &str) {
     let mut pc = ctx.pro.config.lock().unwrap();
     if let Some(v) = j.get("ambilight_enabled").and_then(Json::as_bool) {
         pc.ambilight_enabled = v;
-        if v { ctx.music.config.lock().unwrap().enabled = false; }
+        if v {
+            ctx.music.config.lock().unwrap().enabled = false;
+            ctx.fx.config.lock().unwrap().enabled = false;
+        }
     }
     if let Some(v) = j.get("ambilight_saturation").and_then(Json::as_f64) { pc.ambilight_saturation = (v as f32).clamp(0.5, 2.5); }
     if let Some(v) = j.get("ambilight_brightness").and_then(Json::as_u8) { pc.ambilight_brightness = v.min(5); }
@@ -451,6 +542,8 @@ fn handle_sse(mut stream: TcpStream, ctx: Arc<AppContext>) {
     loop {
         let mt = ctx.music.telemetry.lock().unwrap().clone();
         let pt = ctx.pro.telemetry.lock().unwrap().clone();
+        let fc = ctx.fx.config.lock().unwrap().clone();
+        let ft = ctx.fx.telemetry.lock().unwrap().clone();
         let st = ctx.device.lock().unwrap().status.clone();
 
         let mut m = BTreeMap::new();
@@ -465,15 +558,22 @@ fn handle_sse(mut stream: TcpStream, ctx: Arc<AppContext>) {
         m.insert("active_window".into(), Json::Str(pt.active_window));
         m.insert("matched_rule".into(), Json::Str(pt.matched_rule));
         m.insert("battery_guard_triggered".into(), Json::Bool(pt.battery_guard_triggered));
+        m.insert("fx_enabled".into(), Json::Bool(fc.enabled));
+        m.insert("fx_effect".into(), Json::Str(fc.effect.clone()));
+        if fc.enabled && !ft.keys.is_empty() {
+            m.insert("fx_keys".into(), Json::Arr(ft.keys.iter().map(|&(i, r, g, b)| {
+                Json::Arr(vec![Json::Num(i as f64), Json::Num(r as f64), Json::Num(g as f64), Json::Num(b as f64)])
+            }).collect()));
+        }
 
         let payload = format!("data: {}\n\n", Json::Obj(m).to_string_compact());
         if stream.write_all(payload.as_bytes()).is_err() {
             break;
         }
         tick += 1;
-        // 20 FPS khi nhạc hoặc ambilight đang chạy, 1 FPS khi rảnh để tiết kiệm CPU
-        let fast = ctx.music.config.lock().unwrap().enabled || ctx.pro.config.lock().unwrap().ambilight_enabled;
-        thread::sleep(Duration::from_millis(if fast { 50 } else if tick % 2 == 0 { 600 } else { 400 }));
+        // Nhịp nhanh khi nhạc, Live FX hoặc ambilight đang chạy; 1 FPS khi rảnh để tiết kiệm CPU
+        let fast = ctx.music.config.lock().unwrap().enabled || fc.enabled || ctx.pro.config.lock().unwrap().ambilight_enabled;
+        thread::sleep(Duration::from_millis(if fast { 65 } else if tick % 2 == 0 { 600 } else { 400 }));
     }
 }
 

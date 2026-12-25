@@ -117,6 +117,8 @@
         </div>
         <div class="kb-wrap" id="kbWrap">
           <div class="kb-chassis" id="kbChassis">
+            <div class="kb-side-led kb-side-left" id="sideLedLeft" title="Dải LED viền trái M75" aria-hidden="true"></div>
+            <div class="kb-side-led kb-side-right" id="sideLedRight" title="Dải LED viền phải M75" aria-hidden="true"></div>
             <div class="kb-plate"></div>
             <div class="kb-knob" title="Núm xoay đa năng XINMENG M75" aria-hidden="true"></div>
           </div>
@@ -125,6 +127,50 @@
 
       <!-- ==================== TAB 1: LIGHTING & PER-KEY ==================== -->
       <section class="tab-panel active" id="tab-lighting" role="tabpanel">
+        <!-- LIVE STUDIO FX (12 HIỆU ỨNG HOẠT ẢNH MỚI + NHỊP TIM TÍM-ĐỎ) -->
+        <div class="card fx-hero-card">
+          <div class="card-hdr">
+            <h2 class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              Live Studio FX — 12 Hiệu ứng Hoạt Ảnh Sáng Tạo
+            </h2>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="pill" id="fxActiveTag">Đang tắt</span>
+              <button class="btn btn-accent" id="btnToggleFx">Bật Live FX</button>
+            </div>
+          </div>
+          <p class="card-desc">Chạy trực tiếp trên cả 2.4GHz lẫn USB (tối ưu Delta-Chunk không nghẽn gõ phím). Nổi bật: <strong>Dòng tia tím ECG chạy vào Trái Tim Đỏ bừng sáng</strong>, Bắc Cực Quang, Mưa Ma Trận, Lửa Trại, Pháo Hoa...</p>
+          <div class="fx-grid" id="fxGrid"></div>
+          <div class="fx-controls-bar">
+            <label class="fx-color-pick">
+              <span>Màu tia chạy / chính</span>
+              <input type="color" id="fxPrimaryColor" class="color-input" value="#E600FF" aria-label="Màu chính hiệu ứng FX" />
+            </label>
+            <label class="fx-color-pick">
+              <span>Màu trái tim / phụ</span>
+              <input type="color" id="fxSecondaryColor" class="color-input" value="#FF0018" aria-label="Màu phụ hiệu ứng FX" />
+            </label>
+            <div class="ctrl-row" style="flex:1;min-width:170px;">
+              <label class="ctrl-label" for="rngFxSpeed"><span>Tốc độ hoạt ảnh</span><span class="ctrl-val" id="valFxSpeed">3 / 5</span></label>
+              <input type="range" id="rngFxSpeed" min="1" max="5" step="1" value="3" />
+            </div>
+            <button class="btn" id="btnSaveStaticHeart" title="Lưu cứng hình Nhịp tim Tím + Trái tim Đỏ lên bộ nhớ M75 (giữ đèn cả khi tắt app)">Lưu cứng Trái tim lên phím</button>
+          </div>
+        </div>
+
+        <!-- LED VIỀN 2 BÊN (SIDE LIGHT BAR — MỞ KHÓA TỪ FIRMWARE) -->
+        <div class="card">
+          <div class="card-hdr">
+            <h2 class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="3" height="16" rx="1.5"/><rect x="18" y="4" width="3" height="16" rx="1.5"/><rect x="8" y="6" width="8" height="12" rx="2"/></svg>
+              LED Viền Chạy Dọc 2 Bên Hông (Side Light Bar)
+            </h2>
+            <span class="pill" id="sideLightTag">Chảy dọc RGB</span>
+          </div>
+          <p class="card-desc">Điều khiển trực tiếp 2 dải LED chạy dọc hai bên thân bàn phím XINMENG M75 (tính năng ẩn được mở khóa trực tiếp từ firmware).</p>
+          <div class="side-grid" id="sideLightGrid"></div>
+        </div>
+
         <div class="grid-2">
           <!-- 20 Built-in Modes -->
           <div class="card">
@@ -162,8 +208,19 @@
             </div>
 
             <div class="ctrl-row">
-              <label class="ctrl-label" for="rngBrightness"><span>Độ sáng (Brightness)</span><span class="ctrl-val" id="valBrightness">5 / 5</span></label>
+              <label class="ctrl-label" for="rngBrightness"><span>Độ sáng phần cứng (Brightness)</span><span class="ctrl-val" id="valBrightness">5 / 5</span></label>
               <input type="range" id="rngBrightness" min="0" max="5" step="1" value="5" />
+            </div>
+
+            <div class="toggle-row" style="padding:10px 12px;">
+              <div>
+                <strong style="font-size:13px;">Tăng độ chói tối đa (Luminance Boost)</strong>
+                <div class="card-desc" style="font-size:12px;">Mức 5/5 là trần PWM của mạch M75; bật Boost để đẩy cường độ màu RGB lên tối đa 255 (cắm dây USB cho dòng LED mạnh nhất).</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="chkBrightBoost" checked />
+                <span class="switch-track"></span>
+              </label>
             </div>
 
             <div class="ctrl-row">
