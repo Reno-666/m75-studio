@@ -1,0 +1,21 @@
+# Rust build artifacts
+/target/
+Cargo.lock
+
+# Release & packaging outputs
+/dist/
+/AppDir/
+*.AppImage
+*.apk
+*.apk.idsig
+
+# Android generated build & local debug keystore
+/android/build/
+/android/debug.keystore
+/android/assets/
+/android/res/mipmap-xxxhdpi/
+
+# Local state & editor files
+.DS_Store
+*.swp
+*~

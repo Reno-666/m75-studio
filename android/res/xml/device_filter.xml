@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- XINMENG M75 USB Wired (0x0C45 = 3141, 0x8006 = 32774) -->
+    <usb-device vendor-id="3141" product-id="32774" />
+    <!-- XINMENG M75 2.4GHz Wireless Dongle (0x05AC = 1452, 0x024F = 591) -->
+    <usb-device vendor-id="1452" product-id="591" />
+</resources>

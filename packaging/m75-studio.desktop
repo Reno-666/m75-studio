@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=M75 Studio
+GenericName=Keyboard RGB & Macro Configurator
+Comment=Điều khiển LED RGB, Nhảy theo nhạc, Keymap, Macro & Pro Studio cho bàn phím XINMENG M75
+Exec=m75-studio
+Icon=m75-studio
+Terminal=false
+Categories=Settings;HardwareSettings;
+Keywords=keyboard;rgb;xinmeng;m75;macro;hid;
+StartupNotify=true
+StartupWMClass=m75-studio

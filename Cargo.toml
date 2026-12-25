@@ -1,0 +1,12 @@
+[package]
+name = "m75-studio"
+version = "1.0.0"
+edition = "2021"
+description = "XINMENG M75 Keyboard Configurator & Pro RGB Studio for Linux & Mobile"
+license = "MIT"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true

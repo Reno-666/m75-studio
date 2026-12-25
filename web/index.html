@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F0F23" />
+  <title>M75 Studio — XINMENG M75 Pro Control</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- DESKTOP SIDEBAR -->
+    <aside class="sidebar" aria-label="Điều hướng chính">
+      <div class="brand">
+        <img src="/icon.svg" alt="" class="brand-icon" aria-hidden="true" />
+        <div>
+          <div class="brand-title">M75 STUDIO</div>
+          <div class="brand-sub">XINMENG Pro Suite</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" role="tablist" aria-label="Phân khu điều khiển">
+        <button class="nav-btn active" data-tab="lighting" role="tab" aria-selected="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"/><circle cx="12" cy="12" r="4"/></svg>
+          <span>Đèn RGB &amp; Per-Key</span>
+        </button>
+        <button class="nav-btn" data-tab="music" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <span>Nhảy theo nhạc</span>
+          <span class="nav-badge" id="navMusicBadge" hidden>LIVE</span>
+        </button>
+        <button class="nav-btn" data-tab="keymap" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h2m3 0h2m3 0h2M6 13h2m3 0h6"/></svg>
+          <span>Đổi phím &amp; Macro</span>
+        </button>
+        <button class="nav-btn" data-tab="pro" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          <span>Pro Studio</span>
+          <span class="nav-badge">PRO</span>
+        </button>
+        <button class="nav-btn" data-tab="settings" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Cài đặt &amp; Điện thoại</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-device">
+        <div class="conn-row">
+          <span class="status-dot" id="sideDot"></span>
+          <span id="sideConnLabel">Đang quét M75...</span>
+        </div>
+        <div class="ctrl-label" style="font-size:12px;">
+          <span>Pin bàn phím</span>
+          <span class="ctrl-val" id="sideBatText">--%</span>
+        </div>
+        <div class="bat-bar" aria-label="Mức pin bàn phím">
+          <div class="bat-fill" id="sideBatFill"></div>
+        </div>
+        <button class="btn" id="btnRescanSide" style="width:100%; min-height:36px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          Quét thiết bị
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title" id="pageTitle">Đèn RGB &amp; Per-Key Studio</h1>
+          <span class="pill" id="connPill">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg>
+            <span id="connPillText">Đang kết nối...</span>
+          </span>
+          <span class="pill" id="batPill" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 10v4"/></svg>
+            <span id="batPillText">--%</span>
+          </span>
+        </div>
+
+        <div class="topbar-actions">
+          <button class="btn" id="btnMobileQr" aria-label="Kết nối điện thoại">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+            <span>Kết nối ĐT</span>
+          </button>
+          <button class="btn" id="btnRescanTop" aria-label="Quét lại bàn phím">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+            <span>Quét lại</span>
+          </button>
+          <button class="btn btn-primary" id="btnSaveAll">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+            <span>Lưu Profile</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Cảnh báo quyền hidraw / thông báo Bluetooth -->
+      <div class="alert-banner" id="alertBanner" role="status" aria-live="polite">
+        <div id="alertText"></div>
+        <button class="btn" id="alertActionBtn" style="min-height:34px;">Sao chép lệnh</button>
+      </div>
+
+      <!-- INTERACTIVE 3D XINMENG M75 KEYBOARD STAGE -->
+      <section class="kb-stage-card" aria-label="Bàn phím ảo XINMENG M75 tương tác">
+        <div class="kb-stage-header">
+          <div class="kb-stage-meta">
+            <strong>XINMENG M75 (81 phím + Núm xoay)</strong>
+            <span id="stageHint">Nhấn phím bất kỳ để chọn hoặc vẽ màu Per-Key</span>
+          </div>
+          <div class="seg-group" id="stageViewToggle" role="group" aria-label="Chế độ hiển thị bàn phím">
+            <button class="seg-btn active" data-stage="live">LED Thực</button>
+            <button class="seg-btn" data-stage="perkey">Sơn từng phím</button>
+            <button class="seg-btn" data-stage="heatmap">Bản đồ nhiệt</button>
+          </div>
+        </div>
+        <div class="kb-wrap" id="kbWrap">
+          <div class="kb-chassis" id="kbChassis">
+            <div class="kb-plate"></div>
+            <div class="kb-knob" title="Núm xoay đa năng XINMENG M75" aria-hidden="true"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 1: LIGHTING & PER-KEY ==================== -->
+      <section class="tab-panel active" id="tab-lighting" role="tabpanel">
+        <div class="grid-2">
+          <!-- 20 Built-in Modes -->
+          <div class="card">
+            <div class="card-hdr">
+              <h2 class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4"/></svg>
+                20 Hiệu ứng đèn gốc M75
+              </h2>
+              <span class="pill" id="activeModeTag">Rolling</span>
+            </div>
+            <div class="mode-grid" id="modeGrid"></div>
+          </div>
+
+          <!-- Fine Controls -->
+          <div class="card">
+            <div class="card-hdr">
+              <h2 class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M1 14h6m2-6h6m2 8h6"/></svg>
+                Tinh chỉnh màu sắc &amp; tốc độ
+              </h2>
+              <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer;">
+                <span>Đa sắc (RGB)</span>
+                <span class="switch">
+                  <input type="checkbox" id="chkColorful" checked />
+                  <span class="switch-track"></span>
+                </span>
+              </label>
+            </div>
+
+            <div class="ctrl-row">
+              <span class="ctrl-label"><span>Bảng màu nhanh &amp; tùy chọn</span><span class="ctrl-val" id="hexColorVal">#7C3AED</span></span>
+              <div class="swatches" id="mainSwatches">
+                <input type="color" id="mainColorPicker" class="color-input" value="#7C3AED" aria-label="Chọn màu LED chính" />
+              </div>
+            </div>
+
+            <div class="ctrl-row">
+              <label class="ctrl-label" for="rngBrightness"><span>Độ sáng (Brightness)</span><span class="ctrl-val" id="valBrightness">5 / 5</span></label>
+              <input type="range" id="rngBrightness" min="0" max="5" step="1" value="5" />
+            </div>
+
+            <div class="ctrl-row">
+              <label class="ctrl-label" for="rngSpeed"><span>Tốc độ chuyển động (Speed)</span><span class="ctrl-val" id="valSpeed">3 / 5</span></label>
+              <input type="range" id="rngSpeed" min="0" max="5" step="1" value="3" />
+            </div>
+
+            <div class="ctrl-row">
+              <span class="ctrl-label"><span>Hướng hiệu ứng (Direction)</span></span>
+              <div class="seg-group" id="dirGroup">
+                <button class="seg-btn active" data-dir="0">Trái → Phải</button>
+                <button class="seg-btn" data-dir="1">Phải → Trái</button>
+                <button class="seg-btn" data-dir="2">Trên → Dưới</button>
+                <button class="seg-btn" data-dir="3">Dưới → Trên</button>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:auto;">
+              <button class="btn btn-primary" id="btnApplyLight" style="flex:1;">Áp dụng lên bàn phím</button>
+              <button class="btn" id="btnLedOff">Tắt đèn</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pro Designer Presets + Per-Key Painter -->
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hdr">
+              <h2 class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                Bộ Preset Pro Per-Key (1 chạm)
+              </h2>
+            </div>
+            <p class="card-desc">Phối màu nghệ thuật cho toàn bộ 81 phím như trên Wooting / Razer Chroma, nạp thẳng vào bộ nhớ M75.</p>
+            <div class="preset-grid" id="presetGrid"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr">
+              <h2 class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18.37 2.63L14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3z"/><path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/></svg>
+                Sơn từng phím (Per-Key RGB Painter)
+              </h2>
+            </div>
+            <p class="card-desc">Bật chế độ "Sơn từng phím" ở bàn phím phía trên rồi chạm/kéo qua các phím để tô màu tự do.</p>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <input type="color" id="brushColor" class="color-input" value="#06B6D4" aria-label="Màu cọ vẽ từng phím" />
+              <div class="seg-group" id="zoneButtons">
+                <button class="seg-btn" data-zone="wasd">Tô WASD</button>
+                <button class="seg-btn" data-zone="arrows">Mũi tên</button>
+                <button class="seg-btn" data-zone="frow">Hàng F</button>
+                <button class="seg-btn" data-zone="mods">Modifiers</button>
+                <button class="seg-btn" data-zone="all">Tất cả</button>
+                <button class="seg-btn" data-zone="clear">Xóa đèn</button>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;margin-top:auto;">
+              <button class="btn btn-primary" id="btnUploadPerKey" style="flex:1;">Nạp Per-Key lên bàn phím</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: MUSIC RHYTHM ==================== -->
+      <section class="tab-panel" id="tab-music" role="tabpanel">
+        <div class="card">
+          <div class="card-hdr">
+            <h2 class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              Phổ nhạc 19 băng tần thời gian thực (2.4GHz &amp; USB)
+            </h2>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="pill" id="audioBackendPill">Chờ bật nhạc</span>
+              <button class="btn btn-accent" id="btnToggleMusic">Bật nhảy theo nhạc</button>
+            </div>
+          </div>
+
+          <div class="spectrum-box" id="spectrumBox" aria-label="Biểu đồ phổ âm thanh 19 cột"></div>
+
+          <div class="grid-2">
+            <div class="ctrl-row">
+              <label class="ctrl-label" for="selMusicFore"><span>Hiệu ứng cột sóng (Foreground)</span></label>
+              <select class="select-box" id="selMusicFore">
+                <option value="1">Cầu vồng (Rainbow)</option>
+                <option value="2">Cầu vồng ngược (Reverse Rainbow)</option>
+                <option value="0">Xanh / Vàng / Đỏ (EQ Cổ điển)</option>
+                <option value="3">Chuyển sắc Neon (Gradient)</option>
+                <option value="4">Phổ Spectrum Pulse</option>
+                <option value="5">Trắng tinh khiết</option>
+                <option value="6">Đỏ Laser</option>
+                <option value="7">Cam rực rỡ</option>
+                <option value="8">Vàng Gold</option>
+                <option value="9">Xanh Emerald</option>
+                <option value="10">Xanh Cyan</option>
+                <option value="11">Xanh Dương</option>
+                <option value="12">Tím Cyber</option>
+              </select>
+            </div>
+
+            <div class="ctrl-row">
+              <label class="ctrl-label" for="selMusicBack"><span>Màu nền khi im lặng (Background)</span></label>
+              <select class="select-box" id="selMusicBack">
+                <option value="10" selected>Tắt nền (Off — Tương phản cao nhất)</option>
+                <option value="7">Tím đậm</option>
+                <option value="5">Xanh Cyan</option>
+                <option value="6">Xanh Dương</option>
+                <option value="1">Đỏ</option>
+                <option value="4">Xanh Lá</option>
+                <option value="0">Trắng</option>
+              </select>
+            </div>
+
+            <div class="ctrl-row">
+              <label class="ctrl-label" for="rngMusicAmp"><span>Biên độ / Độ nhạy (Amplitude)</span><span class="ctrl-val" id="valMusicAmp">1.35x</span></label>
+              <input type="range" id="rngMusicAmp" min="0.4" max="3.0" step="0.05" value="1.35" />
+            </div>
+
+            <div class="ctrl-row">
+              <label class="ctrl-label" for="rngMusicBgBright"><span>Độ sáng nền (Background Brightness)</span><span class="ctrl-val" id="valMusicBgBright">2 / 5</span></label>
+              <input type="range" id="rngMusicBgBright" min="0" max="5" step="1" value="2" />
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong>Nguồn âm thanh</strong>
+              <div class="card-desc">Dùng âm thanh loa hệ thống (PipeWire/PulseAudio Monitor) hoặc Micro (khi dùng trên điện thoại).</div>
+            </div>
+            <div class="seg-group" id="musicSourceGroup">
+              <button class="seg-btn active" data-src="monitor">Âm thanh hệ thống</button>
+              <button class="seg-btn" data-src="mic">Micro</button>
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong>Tự cân bằng âm lượng (Smart AGC)</strong>
+              <div class="card-desc">Tự động khuếch đại nhạc nhỏ và chống bão hòa khi bật loa lớn để nhịp sóng luôn đẹp mắt.</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="chkMusicAgc" checked />
+              <span class="switch-track"></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: KEYMAP & MACRO ==================== -->
+      <section class="tab-panel" id="tab-keymap" role="tabpanel">
+        <div class="grid-2">
+          <!-- Key Remapping -->
+          <div class="card">
+            <div class="card-hdr">
+              <h2 class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h2m3 0h2m3 0h2M6 13h2m3 0h6"/></svg>
+                Đổi chức năng phím (Key Remap)
+              </h2>
+              <div class="seg-group" id="layerGroup">
+                <button class="seg-btn active" data-layer="0">Top Layer</button>
+                <button class="seg-btn" data-layer="1">Fn Layer</button>
+              </div>
+            </div>
+
+            <p class="card-desc">Phím đang chọn: <strong id="selectedKeyLabel" style="color:var(--color-cyan);">Chưa chọn — hãy bấm 1 phím trên bàn phím ảo phía trên</strong></p>
+
+            <div class="ctrl-row">
+              <label class="ctrl-label" for="selActionKind"><span>Loại chức năng gán</span></label>
+              <select class="select-box" id="selActionKind">
+                <option value="default">Mặc định (Default Key)</option>
+                <option value="key">Phím đơn / Tổ hợp (Ctrl / Shift / Alt / Win + Phím)</option>
+                <option value="media">Multimedia (Phát/Dừng, Âm lượng, Chuyển bài)</option>
+                <option value="mouse">Chức năng Chuột (Click, Cuộn, Nút hông)</option>
+                <option value="macro">Chạy Macro đã lưu</option>
+                <option value="disable">Vô hiệu hóa phím (Disable)</option>
+              </select>
+            </div>
+
+            <!-- Sub-panel Key/Combo -->
+            <div id="actPanelKey" class="ctrl-row" hidden>
+              <span class="ctrl-label"><span>Tổ hợp phím bổ trợ (Modifiers)</span></span>
+              <div class="seg-group" id="modChecks">
+                <button class="seg-btn" data-mod="1">Ctrl</button>
+                <button class="seg-btn" data-mod="2">Shift</button>
+                <button class="seg-btn" data-mod="4">Alt</button>
+                <button class="seg-btn" data-mod="8">Super/Win</button>
+              </div>
+              <label class="ctrl-label" for="selTargetKey" style="margin-top:6px;"><span>Phím đích</span></label>
+              <select class="select-box" id="selTargetKey"></select>
+            </div>
+
+            <!-- Sub-panel Media -->
+            <div id="actPanelMedia" class="ctrl-row" hidden>
+              <label class="ctrl-label" for="selMediaAction"><span>Lệnh Multimedia / Hệ thống</span></label>
+              <select class="select-box" id="selMediaAction">
+                <option value="205,0">Phát / Tạm dừng (Play/Pause)</option>
+                <option value="183,0">Dừng phát (Stop)</option>
+                <option value="182,0">Bài trước (Previous Track)</option>
+                <option value="181,0">Bài tiếp theo (Next Track)</option>
+                <option value="233,0">Tăng âm lượng (Vol +)</option>
+                <option value="234,0">Giảm âm lượng (Vol -)</option>
+                <option value="226,0">Tắt tiếng (Mute)</option>
+                <option value="146,1">Mở Máy tính (Calculator)</option>
+                <option value="138,1">Mở Email</option>
+                <option value="35,2">Trang chủ trình duyệt</option>
+                <option value="33,2">Tìm kiếm</option>
+                <option value="36,2">Quay lại (Browser Back)</option>
+                <option value="37,2">Đi tiếp (Browser Forward)</option>
+              </select>
+            </div>
+
+            <!-- Sub-panel Mouse -->
+            <div id="actPanelMouse" class="ctrl-row" hidden>
+              <label class="ctrl-label" for="selMouseAction"><span>Thao tác Chuột</span></label>
+              <select class="select-box" id="selMouseAction">
+                <option value="1,1">Nhấp Chuột Trái (Left Click)</option>
+                <option value="1,2">Nhấp Chuột Phải (Right Click)</option>
+                <option value="1,4">Nhấp Chuột Giữa (Middle Click)</option>
+                <option value="1,3">Nhấp Đúp (Double Click)</option>
+                <option value="3,1">Cuộn Lên (Scroll Up)</option>
+                <option value="3,255">Cuộn Xuống (Scroll Down)</option>
+                <option value="1,8">Chuột nút 4 (Back)</option>
+                <option value="1,16">Chuột nút 5 (Forward)</option>
+              </select>
+            </div>
+
+            <!-- Sub-panel Macro -->
+            <div id="actPanelMacro" class="ctrl-row" hidden>
+              <label class="ctrl-label" for="selMacroSlot"><span>Chọn Macro</span></label>
+              <select class="select-box" id="selMacroSlot"></select>
+              <label class="ctrl-label" for="selMacroMode" style="margin-top:6px;"><span>Kiểu lặp</span></label>
+              <select class="select-box" id="selMacroMode">
+                <option value="0">Chạy theo số lần (Play N times)</option>
+                <option value="1">Giữ phím để lặp (Release to stop)</option>
+                <option value="2">Bấm để bật / Bấm lại để dừng (Toggle)</option>
+              </select>
+            </div>
+
+            <div style="display:flex;gap:10px;margin-top:auto;">
+              <button class="btn btn-primary" id="btnApplyKey" style="flex:1;">Áp dụng cho phím này</button>
+              <button class="btn" id="btnResetLayer">Khôi phục Layer</button>
+            </div>
+          </div>
+
+          <!-- Macro Studio -->
+          <div class="card">
+            <div class="card-hdr">
+              <h2 class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+                Macro Studio (Lưu Onboard Flash)
+              </h2>
+              <button class="btn" id="btnNewMacro" style="min-height:34px;">+ Macro mới</button>
+            </div>
+
+            <div class="list-box" id="macroList" style="max-height:120px;"></div>
+
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <input type="text" id="inpMacroName" class="input-text" placeholder="Tên Macro (vd: Combo Game / Copy-Paste)" style="flex:1;" aria-label="Tên Macro" />
+              <button class="btn btn-accent" id="btnRecordMacro">Ghi phím</button>
+              <button class="btn btn-danger" id="btnDelMacro" aria-label="Xóa Macro">Xóa</button>
+            </div>
+
+            <div class="list-box" id="macroStepsBox" style="max-height:145px;"></div>
+
+            <div style="display:flex;gap:10px;margin-top:auto;">
+              <button class="btn btn-primary" id="btnUploadMacros" style="flex:1;">Nạp toàn bộ Macro lên M75</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: PRO STUDIO ==================== -->
+      <section class="tab-panel" id="tab-pro" role="tabpanel">
+        <div class="stat-strip">
+          <div class="stat-card">
+            <div class="stat-label">Tốc độ gõ Live</div>
+            <div class="stat-num" id="statWpm">0 <span style="font-size:13px;color:var(--color-fg-muted);">WPM</span></div>
+            <div class="stat-sub">Đỉnh: <span id="statPeakWpm">0</span> WPM</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Tổng phím đã test</div>
+            <div class="stat-num" id="statKeyCount">0</div>
+            <div class="stat-sub">NKRO giữ cùng lúc: <span id="statNkro">0</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Chatter / Double-Click</div>
+            <div class="stat-num" id="statChatter">0</div>
+            <div class="stat-sub" id="statChatterDetail">Switch ổn định</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Cửa sổ đang mở</div>
+            <div class="stat-num" style="font-size:15px;font-family:var(--font-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" id="statActiveWin">—</div>
+            <div class="stat-sub" id="statRuleMatch">Auto-Profile: Tắt</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Ambilight & WPM Reactive -->
+          <div class="card">
+            <div class="card-hdr">
+              <h2 class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
+                Ambilight &amp; Hiệu ứng thông minh
+              </h2>
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <strong>Ambilight — Đồng bộ màu màn hình</strong>
+                <div class="card-desc">Bàn phím tự đổi màu theo khung hình phim/game thời gian thực (Per-Key 15×6 trên USB, màu chủ đạo mượt trên 2.4GHz).</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="chkAmbilight" />
+                <span class="switch-track"></span>
+              </label>
+            </div>
+
+            <div class="ctrl-row">
+              <label class="ctrl-label" for="rngAmbiSat"><span>Độ bão hòa màu Ambilight</span><span class="ctrl-val" id="valAmbiSat">1.4x</span></label>
+              <input type="range" id="rngAmbiSat" min="0.8" max="2.4" step="0.1" value="1.4" />
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <strong>WPM Reactive Glow (Đèn theo tốc độ gõ)</strong>
+                <div class="card-desc">Gõ chậm màu Cyan mát dịu → tăng dần sang Tím Neon → Cam → Đỏ Laser khi gõ tốc độ cao!</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="chkWpmGlow" />
+                <span class="switch-track"></span>
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <strong>Smart Battery Guardian (Bảo vệ pin 2.4G)</strong>
+                <div class="card-desc">Tự động giảm độ sáng LED về mức 1 (màu hổ phách) khi pin bàn phím xuống dưới ngưỡng cảnh báo.</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="chkBatGuard" checked />
+                <span class="switch-track"></span>
+              </label>
+            </div>
+
+            <div class="ctrl-row">
+              <label class="ctrl-label" for="rngBatThresh"><span>Ngưỡng tiết kiệm pin</span><span class="ctrl-val" id="valBatThresh">20%</span></label>
+              <input type="range" id="rngBatThresh" min="10" max="50" step="5" value="20" />
+            </div>
+          </div>
+
+          <!-- Smart App Auto-Profile + Key Tester -->
+          <div class="card">
+            <div class="card-hdr">
+              <h2 class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                Tự đổi Profile theo ứng dụng (Linux)
+              </h2>
+              <label class="switch">
+                <input type="checkbox" id="chkAutoProfile" />
+                <span class="switch-track"></span>
+              </label>
+            </div>
+            <p class="card-desc">Giống Razer Synapse / G HUB: mở VS Code tự đổi LED Cyan lập trình, mở Steam/Game tự chuyển FPS Pro!</p>
+
+            <div class="list-box" id="appRulesList" style="max-height:135px;"></div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input type="text" id="inpRulePattern" class="input-text" placeholder="Từ khóa tiêu đề app (vd: blender, cs2)" style="flex:1;" aria-label="Từ khóa cửa sổ ứng dụng" />
+              <select class="select-box" id="selRulePreset" aria-label="Preset áp dụng">
+                <option value="dev_ide">Dev Cyan</option>
+                <option value="fps_pro">FPS Laser Red</option>
+                <option value="cyberpunk">Cyberpunk Wave</option>
+                <option value="stealth">Stealth Dim</option>
+              </select>
+              <button class="btn" id="btnAddRule">+ Thêm</button>
+            </div>
+
+            <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding-top:8px;border-top:1px solid rgba(148,163,184,0.14);">
+              <span class="card-desc">Gõ thử bất kỳ phím nào để đo WPM, kiểm tra double-click chatter &amp; xem Bản đồ nhiệt!</span>
+              <button class="btn" id="btnResetTelemetry">Xóa thống kê</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: SETTINGS & MOBILE BRIDGE ==================== -->
+      <section class="tab-panel" id="tab-settings" role="tabpanel">
+        <div class="grid-2">
+          <!-- Hardware Settings -->
+          <div class="card">
+            <div class="card-hdr">
+              <h2 class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                Cài đặt phần cứng M75
+              </h2>
+            </div>
+
+            <div class="ctrl-row">
+              <label class="ctrl-label" for="selDebounce"><span>Độ trễ phản hồi phím (Debounce Level)</span><span class="ctrl-val" id="debounceNote">Wired ~5-6ms · 2.4G ~7-9ms</span></label>
+              <select class="select-box" id="selDebounce">
+                <option value="0">Level 1 — Siêu nhạy (Wired ~2-3ms, 2.4G ~5-6ms, BT ~12-13ms)</option>
+                <option value="1" selected>Level 2 — Cân bằng Gaming (Wired ~5-6ms, 2.4G ~7-9ms, BT ~15-16ms)</option>
+                <option value="2">Level 3 — Tiêu chuẩn (Wired ~8-9ms, 2.4G ~10-12ms, BT ~18-19ms)</option>
+                <option value="3">Level 4 — Chống chatter cao (Wired ~13-14ms, 2.4G ~15-17ms)</option>
+                <option value="4">Level 5 — Chống chatter tối đa (Wired ~17-18ms, 2.4G ~19-21ms)</option>
+              </select>
+            </div>
+
+            <div class="ctrl-row">
+              <label class="ctrl-label" for="selSleep"><span>Thời gian tự ngủ không dây (Sleep Time)</span></label>
+              <select class="select-box" id="selSleep">
+                <option value="0">Không ngủ (No Sleep)</option>
+                <option value="1">1 phút</option>
+                <option value="2" selected>5 phút</option>
+                <option value="3">30 phút</option>
+              </select>
+            </div>
+
+            <div class="toggle-row">
+              <div><strong>Khóa phím Windows (Game Mode)</strong><div class="card-desc">Tránh bấm nhầm thoát game toàn màn hình.</div></div>
+              <label class="switch"><input type="checkbox" id="chkNoWin" /><span class="switch-track"></span></label>
+            </div>
+            <div class="toggle-row">
+              <div><strong>Khóa tổ hợp Alt + F4</strong></div>
+              <label class="switch"><input type="checkbox" id="chkNoAltF4" /><span class="switch-track"></span></label>
+            </div>
+            <div class="toggle-row">
+              <div><strong>Khóa tổ hợp Alt + Tab</strong></div>
+              <label class="switch"><input type="checkbox" id="chkNoAltTab" /><span class="switch-track"></span></label>
+            </div>
+            <div class="toggle-row">
+              <div><strong>Chế độ phím Fn (Toggle thay vì giữ)</strong><div class="card-desc">Bật để bấm 1 lần chuyển Fn Layer thay vì phải giữ phím Fn.</div></div>
+              <label class="switch"><input type="checkbox" id="chkFnToggle" /><span class="switch-track"></span></label>
+            </div>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:auto;">
+              <button class="btn btn-primary" id="btnApplySystem" style="flex:1;">Áp dụng cài đặt hệ thống</button>
+              <button class="btn btn-danger" id="btnFactoryReset">Reset gốc M75</button>
+            </div>
+          </div>
+
+          <!-- Mobile Connection & Backup -->
+          <div class="card">
+            <div class="card-hdr">
+              <h2 class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+                Kết nối Điện thoại (Android / iOS) &amp; Sao lưu
+              </h2>
+            </div>
+
+            <div class="qr-wrap">
+              <div class="qr-box" id="qrBox" aria-label="Mã QR kết nối điện thoại"></div>
+              <div style="flex:1;min-width:190px;display:flex;flex-direction:column;gap:8px;">
+                <strong>Điều khiển không dây từ điện thoại</strong>
+                <p class="card-desc">Quét mã QR bằng Camera điện thoại (cùng Wi-Fi) để mở app M75 Studio ngay hoặc thêm vào màn hình chính (PWA). Trên Android APK còn hỗ trợ cắm trực tiếp cáp USB-C / Dongle 2.4G OTG!</p>
+                <div style="display:flex;gap:6px;">
+                  <input type="text" id="inpLanUrl" class="input-text" readonly style="flex:1;" aria-label="Địa chỉ kết nối mạng nội bộ" />
+                  <button class="btn" id="btnCopyLan">Sao chép</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="mobileBridgeBox" class="ctrl-row" style="padding-top:10px;border-top:1px solid rgba(148,163,184,0.14);">
+              <label class="ctrl-label" for="inpRemoteHost"><span>Địa chỉ PC Bridge (khi mở từ APK / Điện thoại)</span></label>
+              <div style="display:flex;gap:8px;">
+                <input type="url" id="inpRemoteHost" class="input-text" placeholder="http://192.168.1.x:17575" style="flex:1;" />
+                <button class="btn" id="btnConnectBridge">Kết nối PC</button>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:10px;border-top:1px solid rgba(148,163,184,0.14);">
+              <button class="btn" id="btnExportJson" style="flex:1;">Xuất Profile JSON</button>
+              <button class="btn" id="btnImportJson" style="flex:1;">Nhập Profile JSON</button>
+              <input type="file" id="fileImportJson" accept=".json" hidden />
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MOBILE BOTTOM NAV (5 tabs chuẩn UX mobile) -->
+  <nav class="mobile-nav" aria-label="Điều hướng di động">
+    <button class="mnav-btn active" data-tab="lighting">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+      <span>Đèn RGB</span>
+    </button>
+    <button class="mnav-btn" data-tab="music">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      <span>Nhạc</span>
+    </button>
+    <button class="mnav-btn" data-tab="keymap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 10h2m4 0h2m4 0h0M7 14h10"/></svg>
+      <span>Phím</span>
+    </button>
+    <button class="mnav-btn" data-tab="pro">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      <span>Pro</span>
+    </button>
+    <button class="mnav-btn" data-tab="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Cài đặt</span>
+    </button>
+  </nav>
+
+  <!-- MODAL XÁC NHẬN RESET & QR -->
+  <dialog id="qrDialog" class="m75-modal" aria-labelledby="qrDialogTitle">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h2 id="qrDialogTitle" class="card-title">Mở M75 Studio trên Điện thoại</h2>
+      <button class="btn btn-icon" id="btnCloseQrModal" aria-label="Đóng hộp thoại"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <p class="card-desc" style="margin-bottom:14px;">Quét mã QR bằng điện thoại Android/iOS trong cùng mạng Wi-Fi để điều khiển không dây bàn phím M75 đang kết nối trên máy tính Linux này.</p>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:12px;">
+      <div class="qr-box" id="qrModalBox" style="width:200px;height:200px;"></div>
+      <code id="qrModalUrl" style="font-size:14px;color:var(--color-cyan);"></code>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+name: Build & Release M75 Studio (AppImage + Android APK)
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    name: Build Linux AppImage (x86_64)
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout mã nguồn
+        uses: actions/checkout@v4
+
+      - name: Thiết lập Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Chạy unit test Rust
+        run: cargo test --verbose
+
+      - name: Biên dịch bản release
+        run: cargo build --release
+
+      - name: Cài công cụ đóng gói AppImage
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y squashfs-tools desktop-file-utils file
+          curl -fL "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage" -o /tmp/appimagetool
+          chmod +x /tmp/appimagetool
+
+      - name: Đóng gói M75-Studio-x86_64.AppImage
+        run: |
+          APPIMAGETOOL=/tmp/appimagetool bash scripts/build-appimage.sh
+          cp target/release/m75-studio dist/m75-studio-linux-x86_64
+
+      - name: Kiểm thử thực thi AppImage
+        run: |
+          APPIMAGE_EXTRACT_AND_RUN=1 ./dist/M75-Studio-x86_64.AppImage --help
+
+      - name: Upload artifact Linux
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-artifacts
+          path: |
+            dist/M75-Studio-x86_64.AppImage
+            dist/m75-studio-linux-x86_64
+
+  build-android:
+    name: Build Android Native APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout mã nguồn
+        uses: actions/checkout@v4
+
+      - name: Thiết lập JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Biên dịch & ký M75-Studio-Android.apk
+        run: |
+          bash scripts/build-apk.sh
+
+      - name: Upload artifact Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-artifacts
+          path: dist/M75-Studio-Android.apk
+
+  release:
+    name: Phát hành GitHub Release
+    needs: [ build-linux, build-android ]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout mã nguồn
+        uses: actions/checkout@v4
+
+      - name: Tải toàn bộ artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          merge-multiple: true
+
+      - name: Tạo SHA256SUMS.txt
+        run: |
+          cd release-files
+          sha256sum M75-Studio-x86_64.AppImage M75-Studio-Android.apk m75-studio-linux-x86_64 > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Tạo / cập nhật GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          NOTES=$(cat <<'EOF'
+          ## M75 Studio — Phần mềm điều khiển XINMENG M75 trên Linux & Điện thoại
+
+          ### Cài đặt nhanh 1 dòng trên Linux
+          ```bash
+          curl -fsSL https://raw.githubusercontent.com/Reno-666/m75-studio/main/install.sh | bash
+          ```
+
+          ### Tệp phát hành đính kèm
+          - **`M75-Studio-x86_64.AppImage`** — Ứng dụng Linux chạy ngay không cần cài phụ thuộc (hỗ trợ mọi distro x86_64 từ glibc 2.35+).
+          - **`M75-Studio-Android.apk`** — Ứng dụng Android Native hỗ trợ cắm trực tiếp bàn phím/dongle 2.4G qua cáp USB-C OTG, nhận diện Bluetooth & pin, thu Micro nhảy theo nhạc, và kết nối LAN PC Bridge.
+          - **`m75-studio-linux-x86_64`** — Binary Rust thuần (~700 KB) siêu nhẹ.
+          - **`SHA256SUMS.txt`** — Mã kiểm tra toàn vẹn tệp.
+          EOF
+          )
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              release-files/M75-Studio-x86_64.AppImage \
+              release-files/M75-Studio-Android.apk \
+              release-files/m75-studio-linux-x86_64 \
+              release-files/SHA256SUMS.txt --clobber
+          else
+            gh release create "$TAG" \
+              release-files/M75-Studio-x86_64.AppImage \
+              release-files/M75-Studio-Android.apk \
+              release-files/m75-studio-linux-x86_64 \
+              release-files/SHA256SUMS.txt \
+              --title "M75 Studio $TAG" \
+              --notes "$NOTES"
+          fi
