@@ -1042,10 +1042,10 @@ function updateDeviceStatus(st) {
   if (st.permission_denied) {
     dot.className = 'status-dot warn';
     alert.className = 'alert-banner show';
-    alertTxt.innerHTML = '<strong>Đã tìm thấy bàn phím M75</strong> nhưng Linux đang chặn quyền <code>/dev/hidraw</code>. Chạy lệnh sau 1 lần để mở quyền: <code>sudo m75-studio-udev || curl -fsSL https://raw.githubusercontent.com/Reno-666/m75-studio/main/packaging/install-udev.sh | sudo bash</code>';
+    alertTxt.innerHTML = '<strong>Đã tìm thấy bàn phím M75</strong> nhưng Linux đang chặn quyền <code>/dev/hidraw</code>. Chạy lệnh sau 1 lần để mở quyền: <code>m75-studio --install-udev</code> (hoặc <code>curl -fsSL https://raw.githubusercontent.com/Reno-666/m75-studio/main/packaging/install-udev.sh | sudo bash</code>)';
     alertBtn.hidden = false;
     alertBtn.onclick = () => {
-      navigator.clipboard?.writeText('curl -fsSL https://raw.githubusercontent.com/Reno-666/m75-studio/main/packaging/install-udev.sh | sudo bash');
+      navigator.clipboard?.writeText('m75-studio --install-udev');
       showToast('Đã sao chép lệnh cấp quyền udev');
     };
   }
